@@ -1,15 +1,18 @@
 {
+  "id": "/ram-aod/",
   "name": "Ram AOD",
   "short_name": "Ram AOD",
   "start_url": "/ram-aod/",
+  "scope": "/ram-aod/",
   "display": "fullscreen",
   "background_color": "#000000",
   "theme_color": "#000000",
   "icons": [
     {
-      "src": "app/src/main/res/drawable-nodpi/ram.png",
-      "sizes": "600x535",
-      "type": "image/png"
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
