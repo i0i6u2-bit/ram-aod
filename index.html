@@ -68,6 +68,20 @@ let vx = 1.6, vy = 1.6;
 let angle = 0;
 let angularVelocity = 0.008;
 
+// Защита OLED от выгорания: смещение часов каждую минуту (Pixel Shift)
+let lastMinute = -1;
+let clockOffsetX = 0;
+let clockOffsetY = 0;
+
+function updateClockShift(currentMinute) {
+  if (currentMinute !== lastMinute) {
+    lastMinute = currentMinute;
+    // Плавный случайный сдвиг в пределах ±22 пикселей по горизонтали и ±18 по вертикали
+    clockOffsetX = Math.round((Math.random() - 0.5) * 44);
+    clockOffsetY = Math.round((Math.random() - 0.5) * 36);
+  }
+}
+
 // Реакция только на резкое движение / встряхивание
 window.addEventListener('devicemotion', (e) => {
   const acc = e.acceleration;
@@ -81,7 +95,7 @@ window.addEventListener('devicemotion', (e) => {
   }
 });
 
-// При касании показываем системные кнопки на 4 секунды, затем снова скрываем в полный экран
+// Однократный тап показывает/скрывает системные кнопки (с автоскрытием через 4 секунды)
 let hideTimer = null;
 
 function enterFullScreen() {
@@ -93,19 +107,24 @@ function enterFullScreen() {
 document.addEventListener('touchend', () => {
   if (document.fullscreenElement) {
     document.exitFullscreen().catch(() => {});
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(enterFullScreen, 4000);
+  } else {
+    enterFullScreen();
   }
-  clearTimeout(hideTimer);
-  hideTimer = setTimeout(enterFullScreen, 4000);
 });
 
 function drawClock() {
   const now = new Date();
+  const min = now.getMinutes();
+  updateClockShift(min);
+
   const hh = String(now.getHours()).padStart(2, '0');
-  const mm = String(now.getMinutes()).padStart(2, '0');
-  ctx.fillStyle = 'rgba(220, 220, 220, 0.5)';
+  const mm = String(min).padStart(2, '0');
+  ctx.fillStyle = 'rgba(210, 210, 210, 0.45)';
   ctx.font = '300 60px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`${hh}:${mm}`, W / 2, H * 0.22);
+  ctx.fillText(`${hh}:${mm}`, (W / 2) + clockOffsetX, (H * 0.22) + clockOffsetY);
 }
 
 function onWallHit() {
