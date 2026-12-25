@@ -15,6 +15,14 @@ android {
         versionName = "1.0"
     }
 
+    sourceSets {
+        getByName("main") {
+            manifest.srcFile("src/main/AndroidManifest.xml")
+            java.srcDirs("app/src/main/app/src/main/java/com/example/ramaod/app/src/main/java/com/example/ramaod")
+            res.srcDirs("src/main/res")
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
