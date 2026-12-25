@@ -81,23 +81,21 @@ window.addEventListener('devicemotion', (e) => {
   }
 });
 
-// Двойной тап переключает полноэкранный режим (показывает/скрывает системные панели)
-let lastTapTime = 0;
-document.addEventListener('touchend', (e) => {
-  const now = Date.now();
-  const timeSinceLastTap = now - lastTapTime;
+// При касании показываем системные кнопки на 4 секунды, затем снова скрываем в полный экран
+let hideTimer = null;
 
-  if (timeSinceLastTap > 0 && timeSinceLastTap < 320) {
-    // Двойной тап: выход из полноэкранного режима (или возврат в него)
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
-    } else if (document.documentElement.requestFullscreen) {
-      document.documentElement.requestFullscreen().catch(() => {});
-    }
-    lastTapTime = 0;
-  } else {
-    lastTapTime = now;
+function enterFullScreen() {
+  if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().catch(() => {});
   }
+}
+
+document.addEventListener('touchend', () => {
+  if (document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(enterFullScreen, 4000);
 });
 
 function drawClock() {
