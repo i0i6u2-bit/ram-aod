@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Ram AOD</title>
+<title>⠀</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" href="app/src/main/res/drawable-nodpi/ram.png">
-<link rel="apple-touch-icon" href="app/src/main/res/drawable-nodpi/ram.png">
+<link rel="icon" type="image/png" href="icon-512.png">
+<link rel="apple-touch-icon" href="icon-512.png">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body {
@@ -16,27 +16,19 @@
     background: #000000;
     overflow: hidden;
     touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
   canvas { display: block; width: 100%; height: 100%; }
-  #startBtn {
-    position: fixed; top: 50%; left: 50%;
-    transform: translate(-50%, -50%);
-    background: #222; color: #fff;
-    border: 1px solid #555; padding: 16px 28px;
-    font-size: 18px; border-radius: 12px;
-    z-index: 10;
-  }
 </style>
 </head>
 <body>
-<button id="startBtn">Запустить Ram AOD</button>
 <canvas id="c"></canvas>
 
 <script>
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
-const btn = document.getElementById('startBtn');
 
 let W = window.innerWidth;
 let H = window.innerHeight;
@@ -55,11 +47,11 @@ function resize() {
 resize();
 window.addEventListener('resize', resize);
 
-// Загружаем картинку в высоком разрешении (с учетом Retina/OLED плотности пикселей)
+// Загружаем четкую картинку барана с прозрачным фоном
 const img = new Image();
 img.src = 'app/src/main/res/drawable-nodpi/ram.png';
 let cleanRam = null;
-const DISPLAY_SIZE = 105; // Визуальный размер барана на экране
+const DISPLAY_SIZE = 105;
 
 img.onload = () => {
   cleanRam = img;
@@ -71,10 +63,8 @@ const MAX_SPEED = 10.5;
 
 let x = W / 2, y = H / 2;
 let vx = 1.6, vy = 1.6;
-
-// Параметры плавного вращения
 let angle = 0;
-let angularVelocity = 0.008; // Легкое начальное вращение
+let angularVelocity = 0.008;
 
 // Реакция только на резкое движение / встряхивание
 window.addEventListener('devicemotion', (e) => {
@@ -85,19 +75,27 @@ window.addEventListener('devicemotion', (e) => {
   if (force > 4.5) {
     vx += acc.x * 0.35;
     vy -= acc.y * 0.35;
-    // При встряхивании добавляем легкое закручивание
     angularVelocity += (acc.x * 0.008);
   }
 });
 
-btn.addEventListener('click', async () => {
-  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
-    try { await DeviceMotionEvent.requestPermission(); } catch (e) {}
+// Двойной тап переключает полноэкранный режим (показывает/скрывает системные панели)
+let lastTapTime = 0;
+document.addEventListener('touchend', (e) => {
+  const now = Date.now();
+  const timeSinceLastTap = now - lastTapTime;
+
+  if (timeSinceLastTap > 0 && timeSinceLastTap < 320) {
+    // Двойной тап: выход из полноэкранного режима (или возврат в него)
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else if (document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+    lastTapTime = 0;
+  } else {
+    lastTapTime = now;
   }
-  if (document.documentElement.requestFullscreen) {
-    try { await document.documentElement.requestFullscreen(); } catch (e) {}
-  }
-  btn.style.display = 'none';
 });
 
 function drawClock() {
@@ -110,8 +108,7 @@ function drawClock() {
   ctx.fillText(`${hh}:${mm}`, W / 2, H * 0.22);
 }
 
-function onWallHit(side) {
-  // Меняем направление и скорость плавного вращения при ударе о стенку
+function onWallHit() {
   const spinBoost = 0.018 + Math.random() * 0.015;
   angularVelocity = (angularVelocity >= 0 ? -1 : 1) * spinBoost;
 }
@@ -134,7 +131,6 @@ function loop() {
     vy = (vy / speed) * BASE_SPEED;
   }
 
-  // Плавное затухание вращения до спокойного покачивания
   angle += angularVelocity;
   if (Math.abs(angularVelocity) > 0.006) {
     angularVelocity *= 0.992;
@@ -146,12 +142,11 @@ function loop() {
   x += vx;
   y += vy;
 
-  if (x <= 0) { x = 0; vx = Math.abs(vx); onWallHit('left'); }
-  if (x + rw >= W) { x = W - rw; vx = -Math.abs(vx); onWallHit('right'); }
-  if (y <= 0) { y = 0; vy = Math.abs(vy); onWallHit('top'); }
-  if (y + rh >= H) { y = H - rh; vy = -Math.abs(vy); onWallHit('bottom'); }
+  if (x <= 0) { x = 0; vx = Math.abs(vx); onWallHit(); }
+  if (x + rw >= W) { x = W - rw; vx = -Math.abs(vx); onWallHit(); }
+  if (y <= 0) { y = 0; vy = Math.abs(vy); onWallHit(); }
+  if (y + rh >= H) { y = H - rh; vy = -Math.abs(vy); onWallHit(); }
 
-  // Отрисовка с вращением вокруг центра картинки
   ctx.save();
   ctx.translate(x + rw / 2, y + rh / 2);
   ctx.rotate(angle);
@@ -170,7 +165,7 @@ function loop() {
 }
 loop();
 </script>
- <script>
+<script>
   if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
 </script>
 </body>
