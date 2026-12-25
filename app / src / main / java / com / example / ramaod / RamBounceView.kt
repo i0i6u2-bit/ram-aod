@@ -112,7 +112,8 @@ class RamBounceView(context: Context, private val onExit: () -> Unit) : View(con
     fun start() {
         try {
             accelerometer?.let {
-                sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
+                sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
+
             }
         } catch (t: Throwable) {
             errorText = "SENSOR ERR: ${t.message}"
