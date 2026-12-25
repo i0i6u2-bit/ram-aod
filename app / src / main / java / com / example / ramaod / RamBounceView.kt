@@ -28,7 +28,7 @@ class RamBounceView(context: Context, private val onExit: () -> Unit) : View(con
     private var tiltY = 0f
 
     private val clockPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(140, 220, 220, 220) // Приглушенный белый для OLED
+        color = Color.argb(150, 230, 230, 230)
         textSize = 110f
         typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
         textAlign = Paint.Align.CENTER
@@ -37,23 +37,63 @@ class RamBounceView(context: Context, private val onExit: () -> Unit) : View(con
 
     private val gestureDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
         override fun onDoubleTap(e: MotionEvent): Boolean {
-            onExit() // Выход по двойному тапу
+            onExit()
             return true
         }
     })
 
     init {
         setBackgroundColor(Color.BLACK)
-        val raw = BitmapFactory.decodeResource(resources, R.drawable.ram)
-        val targetWidth = 220 // Размер барана в пикселях
-        val ratio = raw.height.toFloat() / raw.width.toFloat()
-        val scaled = Bitmap.createScaledBitmap(raw, targetWidth, (targetWidth * ratio).toInt(), true)
-        ramBitmap = removeWhiteBackground(scaled)
+        ramBitmap = loadSafeRamBitmap()
     }
 
-    // Убираем белый фон вокруг барана
+    private fun loadSafeRamBitmap(): Bitmap {
+        return try {
+            val options = BitmapFactory.Options().apply {
+                inJustDecodeBounds = true
+            }
+            BitmapFactory.decodeResource(resources, R.drawable.ram, options)
+
+            // Безопасное уменьшение, если исходная картинка слишком огромная
+            var sampleSize = 1
+            while (options.outWidth / sampleSize > 500 || options.outHeight / sampleSize > 500) {
+                sampleSize *= 2
+            }
+
+            val decodeOptions = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+            val raw = BitmapFactory.decodeResource(resources, R.drawable.ram, decodeOptions)
+
+            if (raw != null && raw.width > 0 && raw.height > 0) {
+                val targetWidth = 220
+                val ratio = raw.height.toFloat() / raw.width.toFloat()
+                val scaled = Bitmap.createScaledBitmap(raw, targetWidth, (targetWidth * ratio).toInt().coerceAtLeast(1), true)
+                removeWhiteBackground(scaled)
+            } else {
+                createFallbackBitmap()
+            }
+        } catch (e: Exception) {
+            createFallbackBitmap()
+        }
+    }
+
+    // Запасная картинка (эмодзи барана), если файл ram.png не прочитался
+    private fun createFallbackBitmap(): Bitmap {
+        val bmp = Bitmap.createBitmap(180, 180, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = 130f
+            textAlign = Paint.Align.CENTER
+        }
+        c.drawText("🐏", 90f, 135f, p)
+        return bmp
+    }
+
     private fun removeWhiteBackground(src: Bitmap): Bitmap {
-        val result = src.copy(Bitmap.Config.ARGB_8888, true)
+        val result = src.copy(Bitmap.Config.ARGB_8888, true) ?: return src
         val width = result.width
         val height = result.height
         val pixels = IntArray(width * height)
@@ -84,7 +124,6 @@ class RamBounceView(context: Context, private val onExit: () -> Unit) : View(con
 
     override fun onSensorChanged(event: SensorEvent) {
         if (event.sensor.type == Sensor.TYPE_ACCELEROMETER) {
-            // Инвертируем X, чтобы наклон влево тянул барана влево
             tiltX = -event.values[0] * 0.15f
             tiltY = event.values[1] * 0.15f
         }
@@ -101,11 +140,9 @@ class RamBounceView(context: Context, private val onExit: () -> Unit) : View(con
         super.onDraw(canvas)
 
         if (width > 0 && height > 0) {
-            // Применяем ускорение от наклона телефона
             vx += tiltX
             vy += tiltY
 
-            // Ограничиваем максимальную скорость и сохраняем минимальное движение (как в пинг-понге)
             val speed = hypot(vx, vy)
             if (speed > 26f) {
                 vx = (vx / speed) * 26f
@@ -118,7 +155,6 @@ class RamBounceView(context: Context, private val onExit: () -> Unit) : View(con
             x += vx
             y += vy
 
-            // Упругий отскок от рамок экрана
             if (x <= 0f) {
                 x = 0f
                 vx = -vx * 0.95f
@@ -135,10 +171,7 @@ class RamBounceView(context: Context, private val onExit: () -> Unit) : View(con
                 vy = -vy * 0.95f
             }
 
-            // Рисуем часы в верхней части экрана
             canvas.drawText(timeFormat.format(Date()), width / 2f, height * 0.22f, clockPaint)
-
-            // Рисуем барана
             canvas.drawBitmap(ramBitmap, x, y, null)
         }
 
