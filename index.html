@@ -59,33 +59,7 @@ let cleanRam = null;
 const DISPLAY_SIZE = 105; // Визуальный размер барана на экране
 
 img.onload = () => {
-  const off = document.createElement('canvas');
-  const ratio = img.height / img.width;
-  // Рендерим буфер в 3x разрешении для максимальной четкости при вращении
-  const renderW = Math.round(DISPLAY_SIZE * 3);
-  const renderH = Math.round(renderW * ratio);
-  off.width = renderW;
-  off.height = renderH;
-
-  const octx = off.getContext('2d');
-  octx.imageSmoothingEnabled = true;
-  octx.imageSmoothingQuality = 'high';
-  octx.drawImage(img, 0, 0, renderW, renderH);
-
-  const imgData = octx.getImageData(0, 0, renderW, renderH);
-  const d = imgData.data;
-  for (let i = 0; i < d.length; i += 4) {
-    const r = d[i], g = d[i+1], b = d[i+2];
-    const brightness = (r + g + b) / 3;
-    // Плавное сглаживание контура при удалении белого фона (без рваных пикселей)
-    if (brightness > 240) {
-      d[i+3] = 0;
-    } else if (brightness > 205) {
-      d[i+3] = Math.round(((240 - brightness) / 35) * 255);
-    }
-  }
-  octx.putImageData(imgData, 0, 0);
-  cleanRam = off;
+  cleanRam = img;
 };
 
 // Спокойная скорость как в DVD
