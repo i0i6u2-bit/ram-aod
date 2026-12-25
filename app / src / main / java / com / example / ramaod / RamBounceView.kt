@@ -15,10 +15,12 @@ import kotlin.math.hypot
 
 class RamBounceView(context: Context, private val onExit: () -> Unit) : View(context), SensorEventListener {
 
-    private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-    private val accelerometer: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+    private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+    private val accelerometer: Sensor? = sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
 
-    private var ramBitmap: Bitmap
+    private var ramBitmap: Bitmap? = null
+    private var errorText: String? = null
+
     private var x = 150f
     private var y = 300f
     private var vx = 7f
@@ -28,11 +30,17 @@ class RamBounceView(context: Context, private val onExit: () -> Unit) : View(con
     private var tiltY = 0f
 
     private val clockPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(150, 230, 230, 230)
-        textSize = 110f
-        typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+        color = Color.argb(180, 230, 230, 230)
+        textSize = 100f
         textAlign = Paint.Align.CENTER
     }
+
+    private val errorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.RED
+        textSize = 36f
+        textAlign = Paint.Align.LEFT
+    }
+
     private val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
 
     private val gestureDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
@@ -44,51 +52,43 @@ class RamBounceView(context: Context, private val onExit: () -> Unit) : View(con
 
     init {
         setBackgroundColor(Color.BLACK)
-        ramBitmap = loadSafeRamBitmap()
+        try {
+            ramBitmap = loadSafeRamBitmap()
+        } catch (t: Throwable) {
+            errorText = "INIT ERR: ${t.javaClass.simpleName}: ${t.message}"
+        }
     }
 
     private fun loadSafeRamBitmap(): Bitmap {
-        return try {
-            val options = BitmapFactory.Options().apply {
-                inJustDecodeBounds = true
-            }
-            BitmapFactory.decodeResource(resources, R.drawable.ram, options)
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeResource(resources, R.drawable.ram, options)
 
-            // Безопасное уменьшение, если исходная картинка слишком огромная
-            var sampleSize = 1
-            while (options.outWidth / sampleSize > 500 || options.outHeight / sampleSize > 500) {
-                sampleSize *= 2
-            }
+        var sampleSize = 1
+        while (options.outWidth / sampleSize > 500 || options.outHeight / sampleSize > 500) {
+            sampleSize *= 2
+        }
 
-            val decodeOptions = BitmapFactory.Options().apply {
-                inSampleSize = sampleSize
-                inPreferredConfig = Bitmap.Config.ARGB_8888
-            }
-            val raw = BitmapFactory.decodeResource(resources, R.drawable.ram, decodeOptions)
+        val decodeOptions = BitmapFactory.Options().apply {
+            inSampleSize = sampleSize
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        val raw = BitmapFactory.decodeResource(resources, R.drawable.ram, decodeOptions)
 
-            if (raw != null && raw.width > 0 && raw.height > 0) {
-                val targetWidth = 220
-                val ratio = raw.height.toFloat() / raw.width.toFloat()
-                val scaled = Bitmap.createScaledBitmap(raw, targetWidth, (targetWidth * ratio).toInt().coerceAtLeast(1), true)
-                removeWhiteBackground(scaled)
-            } else {
-                createFallbackBitmap()
-            }
-        } catch (e: Exception) {
+        return if (raw != null && raw.width > 0 && raw.height > 0) {
+            val targetWidth = 220
+            val ratio = raw.height.toFloat() / raw.width.toFloat()
+            val scaled = Bitmap.createScaledBitmap(raw, targetWidth, (targetWidth * ratio).toInt().coerceAtLeast(1), true)
+            removeWhiteBackground(scaled)
+        } else {
             createFallbackBitmap()
         }
     }
 
-    // Запасная картинка (эмодзи барана), если файл ram.png не прочитался
     private fun createFallbackBitmap(): Bitmap {
-        val bmp = Bitmap.createBitmap(180, 180, Bitmap.Config.ARGB_8888)
+        val bmp = Bitmap.createBitmap(160, 160, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
-        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textSize = 130f
-            textAlign = Paint.Align.CENTER
-        }
-        c.drawText("🐏", 90f, 135f, p)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+        c.drawCircle(80f, 80f, 70f, p)
         return bmp
     }
 
@@ -101,10 +101,7 @@ class RamBounceView(context: Context, private val onExit: () -> Unit) : View(con
 
         for (i in pixels.indices) {
             val c = pixels[i]
-            val r = Color.red(c)
-            val g = Color.green(c)
-            val b = Color.blue(c)
-            if (r > 235 && g > 235 && b > 235) {
+            if (Color.red(c) > 235 && Color.green(c) > 235 && Color.blue(c) > 235) {
                 pixels[i] = Color.TRANSPARENT
             }
         }
@@ -113,13 +110,19 @@ class RamBounceView(context: Context, private val onExit: () -> Unit) : View(con
     }
 
     fun start() {
-        accelerometer?.let {
-            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
+        try {
+            accelerometer?.let {
+                sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
+            }
+        } catch (t: Throwable) {
+            errorText = "SENSOR ERR: ${t.message}"
         }
     }
 
     fun stop() {
-        sensorManager.unregisterListener(this)
+        try {
+            sensorManager?.unregisterListener(this)
+        } catch (_: Throwable) {}
     }
 
     override fun onSensorChanged(event: SensorEvent) {
@@ -138,43 +141,52 @@ class RamBounceView(context: Context, private val onExit: () -> Unit) : View(con
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-
-        if (width > 0 && height > 0) {
-            vx += tiltX
-            vy += tiltY
-
-            val speed = hypot(vx, vy)
-            if (speed > 26f) {
-                vx = (vx / speed) * 26f
-                vy = (vy / speed) * 26f
-            } else if (speed < 6f && speed > 0.01f) {
-                vx = (vx / speed) * 6f
-                vy = (vy / speed) * 6f
+        try {
+            errorText?.let { err ->
+                canvas.drawText(err, 40f, 200f, errorPaint)
+                return
             }
 
-            x += vx
-            y += vy
+            val bmp = ramBitmap ?: return
+            if (width > 0 && height > 0) {
+                vx += tiltX
+                vy += tiltY
 
-            if (x <= 0f) {
-                x = 0f
-                vx = -vx * 0.95f
-            } else if (x + ramBitmap.width >= width) {
-                x = (width - ramBitmap.width).toFloat()
-                vx = -vx * 0.95f
+                val speed = hypot(vx, vy)
+                if (speed > 26f) {
+                    vx = (vx / speed) * 26f
+                    vy = (vy / speed) * 26f
+                } else if (speed < 6f && speed > 0.01f) {
+                    vx = (vx / speed) * 6f
+                    vy = (vy / speed) * 6f
+                }
+
+                x += vx
+                y += vy
+
+                if (x <= 0f) {
+                    x = 0f
+                    vx = -vx * 0.95f
+                } else if (x + bmp.width >= width) {
+                    x = (width - bmp.width).toFloat()
+                    vx = -vx * 0.95f
+                }
+
+                if (y <= 0f) {
+                    y = 0f
+                    vy = -vy * 0.95f
+                } else if (y + bmp.height >= height) {
+                    y = (height - bmp.height).toFloat()
+                    vy = -vy * 0.95f
+                }
+
+                canvas.drawText(timeFormat.format(Date()), width / 2f, height * 0.22f, clockPaint)
+                canvas.drawBitmap(bmp, x, y, null)
             }
-
-            if (y <= 0f) {
-                y = 0f
-                vy = -vy * 0.95f
-            } else if (y + ramBitmap.height >= height) {
-                y = (height - ramBitmap.height).toFloat()
-                vy = -vy * 0.95f
-            }
-
-            canvas.drawText(timeFormat.format(Date()), width / 2f, height * 0.22f, clockPaint)
-            canvas.drawBitmap(ramBitmap, x, y, null)
+            postInvalidateDelayed(16L)
+        } catch (t: Throwable) {
+            errorText = "DRAW ERR: ${t.javaClass.simpleName}: ${t.message}"
+            invalidate()
         }
-
-        postInvalidateOnAnimation()
     }
 }
