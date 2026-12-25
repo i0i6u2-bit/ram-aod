@@ -42,14 +42,14 @@ window.addEventListener('resize', () => {
   H = canvas.height = window.innerHeight;
 });
 
-// Загружаем вашу картинку барана из репозитория и убираем белый фон
+// Загружаем вашу картинку барана и убираем белый фон
 const img = new Image();
 img.src = 'app/src/main/res/drawable-nodpi/ram.png';
 let cleanRam = null;
 
 img.onload = () => {
   const off = document.createElement('canvas');
-  const size = 110;
+  const size = 100; // Небольшой аккуратный размер барана
   const ratio = img.height / img.width;
   off.width = size;
   off.height = Math.round(size * ratio);
@@ -64,20 +64,29 @@ img.onload = () => {
   cleanRam = off;
 };
 
-let x = W / 2, y = H / 2;
-let vx = 4, vy = 5;
-let tiltX = 0, tiltY = 0;
+// Спокойная базовая скорость (как в DVD)
+const BASE_SPEED = 2.4;
+const MAX_SPEED = 11.0;
 
-window.addEventListener('deviceorientation', (e) => {
-  if (e.gamma !== null && e.beta !== null) {
-    tiltX = Math.max(-30, Math.min(30, e.gamma)) * 0.025;
-    tiltY = Math.max(-30, Math.min(30, e.beta - 30)) * 0.025;
+let x = W / 2, y = H / 2;
+let vx = 1.7, vy = 1.7;
+
+// Реакция только на резкое движение / встряхивание (без гравитации вниз)
+window.addEventListener('devicemotion', (e) => {
+  const acc = e.acceleration; // Чистое ускорение без учета силы тяжести
+  if (!acc || acc.x === null || acc.y === null) return;
+
+  const force = Math.hypot(acc.x, acc.y);
+  // Порог срабатывания: игнорируем мелкие покачивания, реагируем только на рывок
+  if (force > 4.5) {
+    vx += acc.x * 0.35;
+    vy -= acc.y * 0.35;
   }
 });
 
 btn.addEventListener('click', async () => {
-  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-    try { await DeviceOrientationEvent.requestPermission(); } catch (e) {}
+  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+    try { await DeviceMotionEvent.requestPermission(); } catch (e) {}
   }
   if (document.documentElement.requestFullscreen) {
     try { await document.documentElement.requestFullscreen(); } catch (e) {}
@@ -89,8 +98,8 @@ function drawClock() {
   const now = new Date();
   const hh = String(now.getHours()).padStart(2, '0');
   const mm = String(now.getMinutes()).padStart(2, '0');
-  ctx.fillStyle = 'rgba(220, 220, 220, 0.55)';
-  ctx.font = '300 64px sans-serif';
+  ctx.fillStyle = 'rgba(220, 220, 220, 0.5)';
+  ctx.font = '300 60px sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(`${hh}:${mm}`, W / 2, H * 0.22);
 }
@@ -101,12 +110,18 @@ function loop() {
 
   drawClock();
 
-  vx += tiltX;
-  vy += tiltY;
-
   const speed = Math.hypot(vx, vy);
-  if (speed > 16) { vx = (vx / speed) * 16; vy = (vy / speed) * 16; }
-  else if (speed < 3.5) { vx = (vx / speed) * 3.5; vy = (vy / speed) * 3.5; }
+  if (speed > MAX_SPEED) {
+    vx = (vx / speed) * MAX_SPEED;
+    vy = (vy / speed) * MAX_SPEED;
+  } else if (speed > BASE_SPEED) {
+    // Плавное торможение после встряхивания обратно до спокойной скорости DVD
+    vx *= 0.985;
+    vy *= 0.985;
+  } else if (speed < BASE_SPEED && speed > 0.001) {
+    vx = (vx / speed) * BASE_SPEED;
+    vy = (vy / speed) * BASE_SPEED;
+  }
 
   const rw = cleanRam ? cleanRam.width : 80;
   const rh = cleanRam ? cleanRam.height : 80;
@@ -114,15 +129,16 @@ function loop() {
   x += vx;
   y += vy;
 
-  if (x <= 0) { x = 0; vx = -vx * 0.95; }
-  if (x + rw >= W) { x = W - rw; vx = -vx * 0.95; }
-  if (y <= 0) { y = 0; vy = -vy * 0.95; }
-  if (y + rh >= H) { y = H - rh; vy = -vy * 0.95; }
+  // Идеально упругий отскок от рамок (без потери скорости)
+  if (x <= 0) { x = 0; vx = Math.abs(vx); }
+  if (x + rw >= W) { x = W - rw; vx = -Math.abs(vx); }
+  if (y <= 0) { y = 0; vy = Math.abs(vy); }
+  if (y + rh >= H) { y = H - rh; vy = -Math.abs(vy); }
 
   if (cleanRam) {
     ctx.drawImage(cleanRam, x, y);
   } else {
-    ctx.font = '64px sans-serif';
+    ctx.font = '60px sans-serif';
     ctx.fillText('🐏', x + 40, y + 60);
   }
 
