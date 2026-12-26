@@ -33,7 +33,6 @@
     width: 100%;
     height: 100%;
   }
-
   #gearBtn {
     position: fixed;
     top: max(18px, env(safe-area-inset-top));
@@ -57,7 +56,6 @@
     opacity: 1;
     pointer-events: auto;
   }
-
   #settingsPanel {
     position: fixed;
     inset: 0;
@@ -69,7 +67,7 @@
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    padding: 24px;
+    padding: 20px;
     touch-action: auto;
   }
   #settingsPanel.open {
@@ -78,6 +76,8 @@
   .card {
     width: 100%;
     max-width: 360px;
+    max-height: 90vh;
+    overflow-y: auto;
     background: #141414;
     border: 1px solid #2c2c2c;
     border-radius: 20px;
@@ -204,10 +204,10 @@
 
     <div class="slider-row">
       <div class="slider-header">
-        <span>Инерция при встряхивании</span>
-        <span id="sensLabel">60%</span>
+        <span>Инерция встряхивания</span>
+        <span id="shakeLabel">60%</span>
       </div>
-      <input type="range" id="sensSlider" min="0" max="100" step="10" value="60">
+      <input type="range" id="shakeSlider" min="0" max="100" step="10" value="60">
     </div>
 
     <div class="slider-row">
@@ -227,8 +227,8 @@ const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 const gearBtn = document.getElementById('gearBtn');
 const settingsPanel = document.getElementById('settingsPanel');
-const sensSlider = document.getElementById('sensSlider');
-const sensLabel = document.getElementById('sensLabel');
+const shakeSlider = document.getElementById('shakeSlider');
+const shakeLabel = document.getElementById('shakeLabel');
 const vibSlider = document.getElementById('vibSlider');
 const vibLabel = document.getElementById('vibLabel');
 const fileInput = document.getElementById('fileInput');
@@ -258,59 +258,53 @@ function lockPortrait() {
   }
 }
 
+function safeGet(key, fallback) {
+  try {
+    const v = localStorage.getItem(key);
+    return v !== null ? v : fallback;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function safeSet(key, val) {
+  try {
+    localStorage.setItem(key, val);
+  } catch (e) {}
+}
+
 let state = {
-  type: localStorage.getItem('aod_type') || 'ram',
-  val: localStorage.getItem('aod_val') || '🐸',
-  customData: localStorage.getItem('aod_custom') || '',
-  sens: parseInt(localStorage.getItem('aod_sens') ?? '60', 10),
-  vibPower: parseInt(localStorage.getItem('aod_vib') ?? '40', 10)
+  type: safeGet('aod_type', 'ram'),
+  val: safeGet('aod_val', '🐸'),
+  customData: safeGet('aod_custom', ''),
+  shakePower: parseInt(safeGet('aod_shake', '60'), 10),
+  vibPower: parseInt(safeGet('aod_vib', '40'), 10)
 };
 
-const TARGET_AREA = 105 * 94;
+const TARGET_AREA = 105 * 95;
 let activeImg = null;
-let spriteW = 105;
-let spriteH = 94;
-
 let dvdColor = '#4da3ff';
 const dvdColors = ['#4da3ff', '#ff4d6d', '#4dff88', '#ffd24d', '#b84dff', '#4dfff3'];
-
-function computeSpriteSize(imgWidth, imgHeight) {
-  const aspect = imgWidth / imgHeight;
-  spriteW = Math.round(Math.sqrt(TARGET_AREA * aspect));
-  spriteH = Math.round(spriteW / aspect);
-}
 
 function loadSprite() {
   activeImg = null;
   if (state.type === 'ram') {
     const img = new Image();
     img.src = 'app/src/main/res/drawable-nodpi/ram.png';
-    img.onload = () => {
-      computeSpriteSize(img.width, img.height);
-      activeImg = img;
-    };
+    img.onload = () => { activeImg = img; };
   } else if (state.type === 'custom' && state.customData) {
     const img = new Image();
     img.src = state.customData;
-    img.onload = () => {
-      computeSpriteSize(img.width, img.height);
-      activeImg = img;
-    };
-  } else if (state.type === 'dvd') {
-    spriteW = 115;
-    spriteH = 54;
-  } else {
-    spriteW = 96;
-    spriteH = 96;
+    img.onload = () => { activeImg = img; };
   }
 }
 
 function updateUI() {
-  sensSlider.value = state.sens;
-  sensLabel.textContent = state.sens === 0 ? 'Выкл' : `${state.sens}%`;
+  shakeSlider.value = state.shakePower;
+  shakeLabel.textContent = state.shakePower === 0 ? 'Выкл' : state.shakePower + '%';
 
   vibSlider.value = state.vibPower;
-  vibLabel.textContent = state.vibPower === 0 ? 'Выкл' : `${state.vibPower}%`;
+  vibLabel.textContent = state.vibPower === 0 ? 'Выкл' : state.vibPower + '%';
 
   if (state.customData) {
     customSlot.style.display = 'flex';
@@ -332,13 +326,14 @@ document.querySelectorAll('.preset-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     state.type = btn.dataset.type;
     if (btn.dataset.val) state.val = btn.dataset.val;
-    localStorage.setItem('aod_type', state.type);
-    localStorage.setItem('aod_val', state.val);
+    safeSet('aod_type', state.type);
+    safeSet('aod_val', state.val);
     loadSprite();
     updateUI();
   });
 });
 
+// Пошаговое сжатие загружаемой картинки без потери резкости
 fileInput.addEventListener('change', (e) => {
   const file = e.target.files[0];
   if (!file) return;
@@ -346,45 +341,37 @@ fileInput.addEventListener('change', (e) => {
   reader.onload = (ev) => {
     const tempImg = new Image();
     tempImg.onload = () => {
-      let curW = tempImg.width;
-      let curH = tempImg.height;
       let curCanvas = document.createElement('canvas');
-      curCanvas.width = curW;
-      curCanvas.height = curH;
-      let cCtx = curCanvas.getContext('2d');
-      cCtx.drawImage(tempImg, 0, 0);
+      curCanvas.width = tempImg.width;
+      curCanvas.height = tempImg.height;
+      let curCtx = curCanvas.getContext('2d');
+      curCtx.drawImage(tempImg, 0, 0);
 
-      const targetMax = 512;
-      while (Math.max(curW, curH) > targetMax * 1.5) {
-        const nextW = Math.round(curW * 0.65);
-        const nextH = Math.round(curH * 0.65);
-        const stepCanvas = document.createElement('canvas');
-        stepCanvas.width = nextW;
-        stepCanvas.height = nextH;
-        const sCtx = stepCanvas.getContext('2d');
-        sCtx.imageSmoothingEnabled = true;
-        sCtx.imageSmoothingQuality = 'high';
-        sCtx.drawImage(curCanvas, 0, 0, nextW, nextH);
-        curCanvas = stepCanvas;
-        curW = nextW;
-        curH = nextH;
+      const maxDim = 512;
+      while (Math.max(curCanvas.width, curCanvas.height) > maxDim * 1.5) {
+        const nextCanvas = document.createElement('canvas');
+        nextCanvas.width = Math.round(curCanvas.width * 0.5);
+        nextCanvas.height = Math.round(curCanvas.height * 0.5);
+        const nextCtx = nextCanvas.getContext('2d');
+        nextCtx.imageSmoothingEnabled = true;
+        nextCtx.imageSmoothingQuality = 'high';
+        nextCtx.drawImage(curCanvas, 0, 0, nextCanvas.width, nextCanvas.height);
+        curCanvas = nextCanvas;
       }
 
-      const finalScale = Math.min(1, targetMax / Math.max(curW, curH));
+      const finalScale = Math.min(1, maxDim / Math.max(curCanvas.width, curCanvas.height));
       const finalCanvas = document.createElement('canvas');
-      finalCanvas.width = Math.round(curW * finalScale);
-      finalCanvas.height = Math.round(curH * finalScale);
-      const fCtx = finalCanvas.getContext('2d');
-      fCtx.imageSmoothingEnabled = true;
-      fCtx.imageSmoothingQuality = 'high';
-      fCtx.drawImage(curCanvas, 0, 0, finalCanvas.width, finalCanvas.height);
+      finalCanvas.width = Math.round(curCanvas.width * finalScale);
+      finalCanvas.height = Math.round(curCanvas.height * finalScale);
+      const finalCtx = finalCanvas.getContext('2d');
+      finalCtx.imageSmoothingEnabled = true;
+      finalCtx.imageSmoothingQuality = 'high';
+      finalCtx.drawImage(curCanvas, 0, 0, finalCanvas.width, finalCanvas.height);
 
       state.customData = finalCanvas.toDataURL('image/png');
       state.type = 'custom';
-      try {
-        localStorage.setItem('aod_custom', state.customData);
-        localStorage.setItem('aod_type', 'custom');
-      } catch (err) {}
+      safeSet('aod_custom', state.customData);
+      safeSet('aod_type', 'custom');
       loadSprite();
       updateUI();
     };
@@ -393,36 +380,34 @@ fileInput.addEventListener('change', (e) => {
   reader.readAsDataURL(file);
 });
 
-sensSlider.addEventListener('input', () => {
-  state.sens = parseInt(sensSlider.value, 10);
-  localStorage.setItem('aod_sens', state.sens);
+shakeSlider.addEventListener('input', () => {
+  state.shakePower = parseInt(shakeSlider.value, 10);
+  safeSet('aod_shake', state.shakePower);
   updateUI();
 });
 
 vibSlider.addEventListener('input', () => {
   state.vibPower = parseInt(vibSlider.value, 10);
-  localStorage.setItem('aod_vib', state.vibPower);
+  safeSet('aod_vib', state.vibPower);
   updateUI();
-  triggerVibrate(1.0);
+  triggerVibrate(0.6);
 });
 
-function triggerVibrate(intensity = 1.0) {
+function triggerVibrate(intensity = 1) {
   if (state.vibPower > 0 && navigator.vibrate) {
-    const scale = Math.min(1.5, Math.max(0.35, intensity));
-    const duration = Math.round((6 + (state.vibPower / 100) * 42) * scale);
+    const baseMs = 8 + (state.vibPower / 100) * 48;
+    const duration = Math.round(baseMs * Math.min(1.5, Math.max(0.4, intensity)));
     navigator.vibrate(duration);
   }
 }
 
-// Физика "тяжелого шарика в коробке"
+// Физика инерции "тяжелого шарика в коробке"
 const BASE_SPEED = 2.3;
 const MAX_SPEED = 18.0;
 const WALL_RESTITUTION = 0.86;
 
-let x = W / 2 - 50;
-let y = H / 2 - 50;
-let vx = 1.6;
-let vy = 1.6;
+let x = W / 2, y = H / 2;
+let vx = 1.6, vy = 1.6;
 let angle = 0;
 let angularVelocity = 0.008;
 
@@ -438,12 +423,13 @@ function updateClockShift(currentMinute) {
   }
 }
 
-let lastMotionTime = 0;
+// Сглаженный акселерометр (инерция в неинерциальной системе отсчета коробки)
 let smoothAx = 0;
 let smoothAy = 0;
+let lastMotionTime = 0;
 
 window.addEventListener('devicemotion', (e) => {
-  if (state.sens === 0 || isDragging) return;
+  if (state.shakePower === 0 || isDragging) return;
   const acc = e.acceleration;
   if (!acc || acc.x === null || acc.y === null) return;
 
@@ -451,64 +437,94 @@ window.addEventListener('devicemotion', (e) => {
   const dt = lastMotionTime ? Math.min((now - lastMotionTime) / 1000, 0.05) : 0.016;
   lastMotionTime = now;
 
+  // Фильтруем высокочастотный шум датчика
   smoothAx = smoothAx * 0.4 + acc.x * 0.6;
   smoothAy = smoothAy * 0.4 + acc.y * 0.6;
 
-  const deadzone = 2.6;
+  // Мертвая зона от легкого дрожания рук
+  const deadzone = 2.2;
   const mag = Math.hypot(smoothAx, smoothAy);
-  if (mag < deadzone) return;
+  if (mag > deadzone) {
+    const excess = (mag - deadzone) / mag;
+    const gain = (state.shakePower / 60) * 48.0;
+    // В системе отсчета коробки сила инерции направлена ПРОТИВОПОЛОЖНО ускорению руки
+    const inertialAx = -smoothAx * excess * gain;
+    const inertialAy = smoothAy * excess * gain;
 
-  const effectiveMag = mag - deadzone;
-  const dirX = smoothAx / mag;
-  const dirY = smoothAy / mag;
-
-  const gain = (state.sens / 100) * 58.0;
-
-  // Инерция: коробка дергается вправо -> шарик по инерции летит влево
-  vx -= dirX * effectiveMag * gain * dt;
-  vy += dirY * effectiveMag * gain * dt;
+    vx += inertialAx * dt;
+    vy += inertialAy * dt;
+  }
 });
 
-// Перетаскивание и бросок пальцем
+// Перетаскивание и бросок пальцем ("швырнуть")
 let isDragging = false;
 let dragOffsetX = 0;
 let dragOffsetY = 0;
-let pointerHistory = [];
-let touchStartTime = 0;
-let touchMoved = false;
+let lastPointerX = 0;
+let lastPointerY = 0;
+let lastPointerTime = 0;
+let throwVx = 0;
+let throwVy = 0;
+
+function getSpriteSize() {
+  if ((state.type === 'ram' || state.type === 'custom') && activeImg && activeImg.width > 0 && activeImg.height > 0) {
+    const ratio = activeImg.height / activeImg.width;
+    const rw = Math.round(Math.sqrt(TARGET_AREA / ratio));
+    const rh = Math.round(rw * ratio);
+    return { rw, rh };
+  } else if (state.type === 'dvd') {
+    return { rw: 115, rh: 54 };
+  }
+  return { rw: 96, rh: 96 };
+}
 
 canvas.addEventListener('touchstart', (e) => {
   if (settingsPanel.classList.contains('open')) return;
-  const t = e.touches[0];
-  touchStartTime = performance.now();
-  touchMoved = false;
+  const touch = e.touches[0];
+  const { rw, rh } = getSpriteSize();
+  const pad = 28;
 
-  const pad = 32;
-  if (t.clientX >= x - pad && t.clientX <= x + spriteW + pad &&
-      t.clientY >= y - pad && t.clientY <= y + spriteH + pad) {
+  if (
+    touch.clientX >= x - pad &&
+    touch.clientX <= x + rw + pad &&
+    touch.clientY >= y - pad &&
+    touch.clientY <= y + rh + pad
+  ) {
     isDragging = true;
-    dragOffsetX = t.clientX - x;
-    dragOffsetY = t.clientY - y;
+    dragOffsetX = touch.clientX - x;
+    dragOffsetY = touch.clientY - y;
+    lastPointerX = touch.clientX;
+    lastPointerY = touch.clientY;
+    lastPointerTime = performance.now();
+    throwVx = 0;
+    throwVy = 0;
     vx = 0;
     vy = 0;
-    pointerHistory = [{ x: t.clientX, y: t.clientY, t: performance.now() }];
   }
-});
+}, { passive: true });
 
 canvas.addEventListener('touchmove', (e) => {
-  const t = e.touches[0];
-  touchMoved = true;
   if (!isDragging) return;
-
-  x = Math.max(0, Math.min(W - spriteW, t.clientX - dragOffsetX));
-  y = Math.max(0, Math.min(H - spriteH, t.clientY - dragOffsetY));
-
+  const touch = e.touches[0];
   const now = performance.now();
-  pointerHistory.push({ x: t.clientX, y: t.clientY, t: now });
-  while (pointerHistory.length > 2 && now - pointerHistory[0].t > 90) {
-    pointerHistory.shift();
-  }
-});
+  const dt = Math.max(now - lastPointerTime, 8);
+
+  const newX = touch.clientX - dragOffsetX;
+  const newY = touch.clientY - dragOffsetY;
+
+  const instVx = ((touch.clientX - lastPointerX) / dt) * 16;
+  const instVy = ((touch.clientY - lastPointerY) / dt) * 16;
+  throwVx = throwVx * 0.4 + instVx * 0.6;
+  throwVy = throwVy * 0.4 + instVy * 0.6;
+
+  x = newX;
+  y = newY;
+  angularVelocity = throwVx * 0.005;
+
+  lastPointerX = touch.clientX;
+  lastPointerY = touch.clientY;
+  lastPointerTime = now;
+}, { passive: true });
 
 let hideTimer = null;
 
@@ -525,43 +541,30 @@ canvas.addEventListener('touchend', () => {
 
   if (isDragging) {
     isDragging = false;
-    if (pointerHistory.length >= 2) {
-      const first = pointerHistory[0];
-      const last = pointerHistory[pointerHistory.length - 1];
-      const dt = Math.max(last.t - first.t, 12);
-      const throwVx = ((last.x - first.x) / dt) * 16.6;
-      const throwVy = ((last.y - first.y) / dt) * 16.6;
-
-      if (Math.hypot(throwVx, throwVy) > 1.5) {
-        vx = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, throwVx));
-        vy = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, throwVy));
-        angularVelocity = (vx * 0.006);
-      } else {
-        vx = 1.6;
-        vy = 1.6;
-      }
+    const throwSpeed = Math.hypot(throwVx, throwVy);
+    if (throwSpeed > 1.5) {
+      vx = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, throwVx));
+      vy = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, throwVy));
     } else {
-      vx = 1.6;
-      vy = 1.6;
+      const a = Math.random() * Math.PI * 2;
+      vx = Math.cos(a) * BASE_SPEED;
+      vy = Math.sin(a) * BASE_SPEED;
     }
-    pointerHistory = [];
     return;
   }
 
-  if (!touchMoved && (performance.now() - touchStartTime < 350)) {
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
+  if (document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+    gearBtn.classList.add('visible');
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(enterFullScreen, 4000);
+  } else {
+    if (!gearBtn.classList.contains('visible')) {
       gearBtn.classList.add('visible');
       clearTimeout(hideTimer);
       hideTimer = setTimeout(enterFullScreen, 4000);
     } else {
-      if (!gearBtn.classList.contains('visible')) {
-        gearBtn.classList.add('visible');
-        clearTimeout(hideTimer);
-        hideTimer = setTimeout(enterFullScreen, 4000);
-      } else {
-        enterFullScreen();
-      }
+      enterFullScreen();
     }
   }
 });
@@ -587,19 +590,20 @@ function drawClock() {
   ctx.fillStyle = 'rgba(210, 210, 210, 0.45)';
   ctx.font = '300 60px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`${hh}:${mm}`, (W / 2) + clockOffsetX, (H * 0.22) + clockOffsetY);
+  ctx.fillText(hh + ':' + mm, (W / 2) + clockOffsetX, (H * 0.22) + clockOffsetY);
 }
 
 function onWallHit(impactSpeed, wallNormalX, wallNormalY) {
-  const impulse = Math.min(2.2, impactSpeed / BASE_SPEED);
-  const tangentVel = vx * (-wallNormalY) + vy * wallNormalX;
-  const spinChange = (tangentVel * 0.005) + (Math.random() - 0.5) * 0.015 * impulse;
-  angularVelocity = Math.max(-0.09, Math.min(0.09, angularVelocity * 0.5 + spinChange));
+  // Реалистичное закручивание шарика от трения о стенку при ударе
+  const tangentSpeed = vx * (-wallNormalY) + vy * wallNormalX;
+  const spinTransfer = tangentSpeed * 0.004;
+  angularVelocity = angularVelocity * 0.5 + spinTransfer;
 
   if (state.type === 'dvd') {
     dvdColor = dvdColors[Math.floor(Math.random() * dvdColors.length)];
   }
-  triggerVibrate(impulse * 0.7);
+  const intensity = impactSpeed / BASE_SPEED;
+  triggerVibrate(intensity);
 }
 
 function loop() {
@@ -608,12 +612,15 @@ function loop() {
 
   drawClock();
 
+  const { rw, rh } = getSpriteSize();
+
   if (!isDragging) {
     const speed = Math.hypot(vx, vy);
     if (speed > MAX_SPEED) {
       vx = (vx / speed) * MAX_SPEED;
       vy = (vy / speed) * MAX_SPEED;
     } else if (speed > BASE_SPEED) {
+      // Плавное затухание избыточной энергии после ударов или броска
       vx *= 0.986;
       vy *= 0.986;
     } else if (speed < BASE_SPEED && speed > 0.001) {
@@ -632,34 +639,40 @@ function loop() {
     if (x <= 0) {
       const impact = Math.abs(vx);
       x = 0;
-      vx = Math.max(BASE_SPEED * 0.6, impact * WALL_RESTITUTION);
+      vx = impact * WALL_RESTITUTION;
       onWallHit(impact, 1, 0);
-    } else if (x + spriteW >= W) {
+    }
+    if (x + rw >= W) {
       const impact = Math.abs(vx);
-      x = W - spriteW;
-      vx = -Math.max(BASE_SPEED * 0.6, impact * WALL_RESTITUTION);
+      x = W - rw;
+      vx = -impact * WALL_RESTITUTION;
       onWallHit(impact, -1, 0);
     }
-
     if (y <= 0) {
       const impact = Math.abs(vy);
       y = 0;
-      vy = Math.max(BASE_SPEED * 0.6, impact * WALL_RESTITUTION);
+      vy = impact * WALL_RESTITUTION;
       onWallHit(impact, 0, 1);
-    } else if (y + spriteH >= H) {
+    }
+    if (y + rh >= H) {
       const impact = Math.abs(vy);
-      y = H - spriteH;
-      vy = -Math.max(BASE_SPEED * 0.6, impact * WALL_RESTITUTION);
+      y = H - rh;
+      vy = -impact * WALL_RESTITUTION;
       onWallHit(impact, 0, -1);
     }
+  } else {
+    if (x < 0) x = 0;
+    if (x + rw > W) x = W - rw;
+    if (y < 0) y = 0;
+    if (y + rh > H) y = H - rh;
   }
 
   ctx.save();
-  ctx.translate(x + spriteW / 2, y + spriteH / 2);
+  ctx.translate(x + rw / 2, y + rh / 2);
   ctx.rotate(angle);
 
   if ((state.type === 'ram' || state.type === 'custom') && activeImg) {
-    ctx.drawImage(activeImg, -spriteW / 2, -spriteH / 2, spriteW, spriteH);
+    ctx.drawImage(activeImg, -rw / 2, -rh / 2, rw, rh);
   } else if (state.type === 'dvd') {
     ctx.fillStyle = dvdColor;
     ctx.font = 'italic 900 38px sans-serif';
