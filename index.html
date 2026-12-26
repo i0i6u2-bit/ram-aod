@@ -24,6 +24,7 @@
     user-select: none;
     -webkit-user-select: none;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #fff;
   }
   canvas {
     position: fixed;
@@ -32,14 +33,209 @@
     width: 100%;
     height: 100%;
   }
+
+  #gearBtn {
+    position: fixed;
+    top: max(18px, env(safe-area-inset-top));
+    right: 18px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(35, 35, 35, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #fff;
+    font-size: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  #gearBtn.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  #settingsPanel {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 30;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    touch-action: auto;
+  }
+  #settingsPanel.open {
+    display: flex;
+  }
+  .card {
+    width: 100%;
+    max-width: 360px;
+    background: #141414;
+    border: 1px solid #2c2c2c;
+    border-radius: 20px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+  .card h2 {
+    font-size: 18px;
+    font-weight: 600;
+    text-align: center;
+    color: #f0f0f0;
+  }
+  .section-title {
+    font-size: 13px;
+    color: #999;
+    margin-bottom: 8px;
+  }
+  .presets {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .preset-btn {
+    aspect-ratio: 1;
+    background: #222;
+    border: 2px solid transparent;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .preset-btn.active {
+    border-color: #4da3ff;
+    background: #1d2b3a;
+  }
+  .preset-btn img {
+    width: 80%;
+    height: 80%;
+    object-fit: contain;
+  }
+  .upload-btn {
+    display: block;
+    width: 100%;
+    padding: 11px;
+    background: #242424;
+    border: 1px dashed #555;
+    border-radius: 12px;
+    color: #e0e0e0;
+    font-size: 14px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .slider-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #ddd;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: #4da3ff;
+    height: 6px;
+    background: #333;
+    border-radius: 4px;
+  }
+  .close-btn {
+    width: 100%;
+    padding: 13px;
+    background: #2b6cb0;
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 
+<button id="gearBtn" aria-label="Настройки">⚙️</button>
+
+<div id="settingsPanel">
+  <div class="card">
+    <h2>Настройки заставки</h2>
+
+    <div>
+      <div class="section-title">Выберите персонажа</div>
+      <div class="presets" id="presetsGrid">
+        <button class="preset-btn" data-type="ram" title="Баран">
+          <img src="app/src/main/res/drawable-nodpi/ram.png" alt="Ram">
+        </button>
+        <button class="preset-btn" data-type="dvd" title="DVD">
+          <span style="font-size:16px;font-weight:900;letter-spacing:1px;color:#fff;">DVD</span>
+        </button>
+        <button class="preset-btn" data-type="emoji" data-val="🐸" title="Лягушка">🐸</button>
+        <button class="preset-btn" data-type="emoji" data-val="🗿" title="Моаи">🗿</button>
+        <button class="preset-btn" data-type="emoji" data-val="🤡" title="Клоун">🤡</button>
+        <button class="preset-btn" data-type="emoji" data-val="🦆" title="Утка">🦆</button>
+        <button class="preset-btn" data-type="emoji" data-val="💀" title="Череп">💀</button>
+        <button class="preset-btn" data-type="custom" id="customSlot" title="Своё фото" style="display:none;">
+          <img id="customThumb" src="" alt="Custom">
+        </button>
+      </div>
+    </div>
+
+    <div>
+      <label class="upload-btn">
+        📁 Загрузить своё фото с телефона
+        <input type="file" id="fileInput" accept="image/*" style="display:none;">
+      </label>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span>Чувствительность встряхивания</span>
+        <span id="gyroLabel">50%</span>
+      </div>
+      <input type="range" id="gyroSlider" min="0" max="100" step="10" value="50">
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span>Вибрация при ударе о рамку</span>
+        <span id="vibLabel">40%</span>
+      </div>
+      <input type="range" id="vibSlider" min="0" max="100" step="10" value="40">
+    </div>
+
+    <button class="close-btn" id="closeSettings">Готово</button>
+  </div>
+</div>
+
 <script>
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
+const gearBtn = document.getElementById('gearBtn');
+const settingsPanel = document.getElementById('settingsPanel');
+const vibSlider = document.getElementById('vibSlider');
+const vibLabel = document.getElementById('vibLabel');
+const gyroSlider = document.getElementById('gyroSlider');
+const gyroLabel = document.getElementById('gyroLabel');
+const fileInput = document.getElementById('fileInput');
+const customSlot = document.getElementById('customSlot');
+const customThumb = document.getElementById('customThumb');
 
 let W = window.innerWidth;
 let H = window.innerHeight;
@@ -58,26 +254,175 @@ function resize() {
 resize();
 window.addEventListener('resize', resize);
 
-// Загружаем четкую картинку барана с прозрачным фоном
-const img = new Image();
-img.src = 'app/src/main/res/drawable-nodpi/ram.png';
-let cleanRam = null;
-const DISPLAY_SIZE = 105;
+function lockPortrait() {
+  if (screen.orientation && screen.orientation.lock) {
+    screen.orientation.lock('portrait').catch(() => {});
+  }
+}
 
-img.onload = () => {
-  cleanRam = img;
+let state = {
+  type: localStorage.getItem('aod_type') || 'ram',
+  val: localStorage.getItem('aod_val') || '🐸',
+  customData: localStorage.getItem('aod_custom') || '',
+  vibPower: parseInt(localStorage.getItem('aod_vib') ?? '40', 10),
+  gyroPower: parseInt(localStorage.getItem('aod_gyro') ?? '50', 10)
 };
 
-// Спокойная скорость как в DVD
-const BASE_SPEED = 2.3;
-const MAX_SPEED = 10.5;
+// Единая визуальная площадь/масштаб для любых загружаемых картинок (как у барана ~105x94)
+const TARGET_AREA = 105 * 95;
+let activeImg = null;
+let dvdColor = '#4da3ff';
+const dvdColors = ['#4da3ff', '#ff4d6d', '#4dff88', '#ffd24d', '#b84dff', '#4dfff3'];
 
+function getSpriteSize() {
+  if ((state.type === 'ram' || state.type === 'custom') && activeImg && activeImg.width > 0 && activeImg.height > 0) {
+    const ratio = activeImg.width / activeImg.height;
+    let rw = Math.round(Math.sqrt(TARGET_AREA * ratio));
+    let rh = Math.round(rw / ratio);
+    // Ограничиваем слишком вытянутые по ширине или высоте картинки
+    if (rw > 135) { rw = 135; rh = Math.round(rw / ratio); }
+    if (rh > 135) { rh = 135; rw = Math.round(rh * ratio); }
+    return { rw, rh };
+  } else if (state.type === 'dvd') {
+    return { rw: 115, rh: 54 };
+  }
+  return { rw: 96, rh: 96 };
+}
+
+function loadSprite() {
+  activeImg = null;
+  if (state.type === 'ram') {
+    const img = new Image();
+    img.src = 'app/src/main/res/drawable-nodpi/ram.png';
+    img.onload = () => { activeImg = img; };
+  } else if (state.type === 'custom' && state.customData) {
+    const img = new Image();
+    img.src = state.customData;
+    img.onload = () => { activeImg = img; };
+  }
+}
+
+function updateUI() {
+  vibSlider.value = state.vibPower;
+  vibLabel.textContent = state.vibPower === 0 ? 'Выкл' : `${state.vibPower}%`;
+
+  gyroSlider.value = state.gyroPower;
+  gyroLabel.textContent = state.gyroPower === 0 ? 'Выкл' : `${state.gyroPower}%`;
+
+  if (state.customData) {
+    customSlot.style.display = 'flex';
+    customThumb.src = state.customData;
+  }
+
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    const bType = btn.dataset.type;
+    const bVal = btn.dataset.val;
+    const isMatch = (bType === state.type) && (bType !== 'emoji' || bVal === state.val);
+    btn.classList.toggle('active', isMatch);
+  });
+}
+
+loadSprite();
+updateUI();
+
+document.querySelectorAll('.preset-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.type = btn.dataset.type;
+    if (btn.dataset.val) state.val = btn.dataset.val;
+    localStorage.setItem('aod_type', state.type);
+    localStorage.setItem('aod_val', state.val);
+    loadSprite();
+    updateUI();
+  });
+});
+
+// Качественное многоступенчатое уменьшение загружаемой картинки до 600px без потери резкости
+fileInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const tempImg = new Image();
+    tempImg.onload = () => {
+      const maxDim = 600;
+      let curW = tempImg.width;
+      let curH = tempImg.height;
+
+      let workCanvas = document.createElement('canvas');
+      workCanvas.width = curW;
+      workCanvas.height = curH;
+      let workCtx = workCanvas.getContext('2d');
+      workCtx.imageSmoothingEnabled = true;
+      workCtx.imageSmoothingQuality = 'high';
+      workCtx.drawImage(tempImg, 0, 0);
+
+      // Пошаговое сжатие в 2 раза за шаг сохраняет мелкие детали и четкость
+      while (Math.max(curW, curH) > maxDim * 1.5) {
+        const nextW = Math.round(curW * 0.5);
+        const nextH = Math.round(curH * 0.5);
+        const stepCanvas = document.createElement('canvas');
+        stepCanvas.width = nextW;
+        stepCanvas.height = nextH;
+        const stepCtx = stepCanvas.getContext('2d');
+        stepCtx.imageSmoothingEnabled = true;
+        stepCtx.imageSmoothingQuality = 'high';
+        stepCtx.drawImage(workCanvas, 0, 0, curW, curH, 0, 0, nextW, nextH);
+        workCanvas = stepCanvas;
+        curW = nextW;
+        curH = nextH;
+      }
+
+      const scale = Math.min(1, maxDim / Math.max(curW, curH));
+      const finalCanvas = document.createElement('canvas');
+      finalCanvas.width = Math.round(curW * scale);
+      finalCanvas.height = Math.round(curH * scale);
+      const finalCtx = finalCanvas.getContext('2d');
+      finalCtx.imageSmoothingEnabled = true;
+      finalCtx.imageSmoothingQuality = 'high';
+      finalCtx.drawImage(workCanvas, 0, 0, curW, curH, 0, 0, finalCanvas.width, finalCanvas.height);
+
+      state.customData = finalCanvas.toDataURL('image/png');
+      state.type = 'custom';
+      try {
+        localStorage.setItem('aod_custom', state.customData);
+        localStorage.setItem('aod_type', 'custom');
+      } catch (err) {}
+      loadSprite();
+      updateUI();
+    };
+    tempImg.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+gyroSlider.addEventListener('input', () => {
+  state.gyroPower = parseInt(gyroSlider.value, 10);
+  localStorage.setItem('aod_gyro', state.gyroPower);
+  updateUI();
+});
+
+vibSlider.addEventListener('input', () => {
+  state.vibPower = parseInt(vibSlider.value, 10);
+  localStorage.setItem('aod_vib', state.vibPower);
+  updateUI();
+  triggerVibrate();
+});
+
+function triggerVibrate() {
+  if (state.vibPower > 0 && navigator.vibrate) {
+    const duration = Math.round(6 + (state.vibPower / 100) * 50);
+    navigator.vibrate(duration);
+  }
+}
+
+// Физика и движение
+const BASE_SPEED = 2.3;
+const MAX_SPEED = 14.0;
 let x = W / 2, y = H / 2;
 let vx = 1.6, vy = 1.6;
 let angle = 0;
 let angularVelocity = 0.008;
 
-// Защита OLED от выгорания: смещение часов каждую минуту (Pixel Shift)
 let lastMinute = -1;
 let clockOffsetX = 0;
 let clockOffsetY = 0;
@@ -90,36 +435,142 @@ function updateClockShift(currentMinute) {
   }
 }
 
-// Реакция только на резкое движение / встряхивание
+// Реакция на встряхивание с учетом настройки чувствительности
 window.addEventListener('devicemotion', (e) => {
+  if (state.gyroPower <= 0) return;
   const acc = e.acceleration;
   if (!acc || acc.x === null || acc.y === null) return;
 
+  const sens = state.gyroPower / 50; // 1.0 при 50%, до 2.0 при 100%
+  const threshold = Math.max(2.0, 6.5 - (state.gyroPower / 100) * 4.2);
   const force = Math.hypot(acc.x, acc.y);
-  if (force > 4.5) {
-    vx += acc.x * 0.35;
-    vy -= acc.y * 0.35;
-    angularVelocity += (acc.x * 0.008);
+
+  if (force > threshold) {
+    vx += acc.x * 0.35 * sens;
+    vy -= acc.y * 0.35 * sens;
+    angularVelocity += (acc.x * 0.008 * sens);
   }
 });
 
-// Однократный тап показывает/скрывает системные кнопки (с автоскрытием через 4 секунды)
+// Интерактив: захват и бросок ("швырнуть") персонажа пальцем + тап для кнопок
 let hideTimer = null;
+let isDragging = false;
+let dragMoved = false;
+let dragOffsetX = 0;
+let dragOffsetY = 0;
+let lastTouchX = 0;
+let lastTouchY = 0;
+let lastTouchTime = 0;
+let throwVx = 0;
+let throwVy = 0;
 
 function enterFullScreen() {
+  if (settingsPanel.classList.contains('open')) return;
+  gearBtn.classList.remove('visible');
   if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-    document.documentElement.requestFullscreen().catch(() => {});
+    document.documentElement.requestFullscreen().then(lockPortrait).catch(() => {});
   }
 }
 
-document.addEventListener('touchend', () => {
+function handleScreenTap() {
   if (document.fullscreenElement) {
     document.exitFullscreen().catch(() => {});
+    gearBtn.classList.add('visible');
     clearTimeout(hideTimer);
     hideTimer = setTimeout(enterFullScreen, 4000);
   } else {
-    enterFullScreen();
+    if (!gearBtn.classList.contains('visible')) {
+      gearBtn.classList.add('visible');
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(enterFullScreen, 4000);
+    } else {
+      enterFullScreen();
+    }
   }
+}
+
+canvas.addEventListener('touchstart', (e) => {
+  if (settingsPanel.classList.contains('open')) return;
+  const t = e.touches[0];
+  if (!t) return;
+
+  const { rw, rh } = getSpriteSize();
+  // Увеличенная зона захвата (+28px вокруг персонажа), чтобы легко поймать пальцем на ходу
+  const pad = 28;
+  if (t.clientX >= x - pad && t.clientX <= x + rw + pad &&
+      t.clientY >= y - pad && t.clientY <= y + rh + pad) {
+    isDragging = true;
+    dragMoved = false;
+    dragOffsetX = t.clientX - x;
+    dragOffsetY = t.clientY - y;
+    lastTouchX = t.clientX;
+    lastTouchY = t.clientY;
+    lastTouchTime = performance.now();
+    throwVx = 0;
+    throwVy = 0;
+  } else {
+    isDragging = false;
+    dragMoved = false;
+  }
+});
+
+canvas.addEventListener('touchmove', (e) => {
+  if (!isDragging) return;
+  const t = e.touches[0];
+  if (!t) return;
+
+  const now = performance.now();
+  const dt = Math.max(8, now - lastTouchTime);
+  const dx = t.clientX - lastTouchX;
+  const dy = t.clientY - lastTouchY;
+
+  if (Math.hypot(dx, dy) > 4) {
+    dragMoved = true;
+  }
+
+  // Переводим скорость пальца в пиксели за кадр (~16.6 мс)
+  throwVx = (dx / dt) * 16.6;
+  throwVy = (dy / dt) * 16.6;
+
+  const { rw, rh } = getSpriteSize();
+  x = Math.max(0, Math.min(W - rw, t.clientX - dragOffsetX));
+  y = Math.max(0, Math.min(H - rh, t.clientY - dragOffsetY));
+
+  lastTouchX = t.clientX;
+  lastTouchY = t.clientY;
+  lastTouchTime = now;
+});
+
+canvas.addEventListener('touchend', () => {
+  if (settingsPanel.classList.contains('open')) return;
+
+  if (isDragging) {
+    isDragging = false;
+    if (dragMoved) {
+      // Применяем импульс броска, если палец двигался
+      const throwSpeed = Math.hypot(throwVx, throwVy);
+      if (throwSpeed > 1.5) {
+        vx = throwVx * 0.85;
+        vy = throwVy * 0.85;
+        angularVelocity = (throwVx * 0.006);
+      }
+      return;
+    }
+  }
+
+  // Если это был обычный тап без перетаскивания — показываем/скрываем панели
+  handleScreenTap();
+});
+
+gearBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  clearTimeout(hideTimer);
+  settingsPanel.classList.add('open');
+});
+
+document.getElementById('closeSettings').addEventListener('click', () => {
+  settingsPanel.classList.remove('open');
+  enterFullScreen();
 });
 
 function drawClock() {
@@ -138,6 +589,10 @@ function drawClock() {
 function onWallHit() {
   const spinBoost = 0.018 + Math.random() * 0.015;
   angularVelocity = (angularVelocity >= 0 ? -1 : 1) * spinBoost;
+  if (state.type === 'dvd') {
+    dvdColor = dvdColors[Math.floor(Math.random() * dvdColors.length)];
+  }
+  triggerVibrate();
 }
 
 function loop() {
@@ -146,54 +601,65 @@ function loop() {
 
   drawClock();
 
-  const speed = Math.hypot(vx, vy);
-  if (speed > MAX_SPEED) {
-    vx = (vx / speed) * MAX_SPEED;
-    vy = (vy / speed) * MAX_SPEED;
-  } else if (speed > BASE_SPEED) {
-    vx *= 0.985;
-    vy *= 0.985;
-  } else if (speed < BASE_SPEED && speed > 0.001) {
-    vx = (vx / speed) * BASE_SPEED;
-    vy = (vy / speed) * BASE_SPEED;
+  const { rw, rh } = getSpriteSize();
+
+  if (!isDragging) {
+    const speed = Math.hypot(vx, vy);
+    if (speed > MAX_SPEED) {
+      vx = (vx / speed) * MAX_SPEED;
+      vy = (vy / speed) * MAX_SPEED;
+    } else if (speed > BASE_SPEED) {
+      vx *= 0.985;
+      vy *= 0.985;
+    } else if (speed < BASE_SPEED && speed > 0.001) {
+      vx = (vx / speed) * BASE_SPEED;
+      vy = (vy / speed) * BASE_SPEED;
+    }
+
+    angle += angularVelocity;
+    if (Math.abs(angularVelocity) > 0.006) {
+      angularVelocity *= 0.992;
+    }
+
+    x += vx;
+    y += vy;
+
+    if (x <= 0) { x = 0; vx = Math.abs(vx); onWallHit(); }
+    if (x + rw >= W) { x = W - rw; vx = -Math.abs(vx); onWallHit(); }
+    if (y <= 0) { y = 0; vy = Math.abs(vy); onWallHit(); }
+    if (y + rh >= H) { y = H - rh; vy = -Math.abs(vy); onWallHit(); }
   }
-
-  angle += angularVelocity;
-  if (Math.abs(angularVelocity) > 0.006) {
-    angularVelocity *= 0.992;
-  }
-
-  const rw = DISPLAY_SIZE;
-  const rh = cleanRam ? Math.round(DISPLAY_SIZE * (cleanRam.height / cleanRam.width)) : DISPLAY_SIZE;
-
-  x += vx;
-  y += vy;
-
-  if (x <= 0) { x = 0; vx = Math.abs(vx); onWallHit(); }
-  if (x + rw >= W) { x = W - rw; vx = -Math.abs(vx); onWallHit(); }
-  if (y <= 0) { y = 0; vy = Math.abs(vy); onWallHit(); }
-  if (y + rh >= H) { y = H - rh; vy = -Math.abs(vy); onWallHit(); }
 
   ctx.save();
   ctx.translate(x + rw / 2, y + rh / 2);
   ctx.rotate(angle);
 
-  if (cleanRam) {
-    ctx.drawImage(cleanRam, -rw / 2, -rh / 2, rw, rh);
-  } else {
-    ctx.font = '60px sans-serif';
+  if ((state.type === 'ram' || state.type === 'custom') && activeImg) {
+    ctx.drawImage(activeImg, -rw / 2, -rh / 2, rw, rh);
+  } else if (state.type === 'dvd') {
+    ctx.fillStyle = dvdColor;
+    ctx.font = 'italic 900 38px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('🐏', 0, 0);
+    ctx.fillText('DVD', 0, -4);
+    ctx.beginPath();
+    ctx.ellipse(0, 18, 46, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.font = '82px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(state.type === 'emoji' ? state.val : '🐏', 0, 4);
   }
   ctx.restore();
 
   requestAnimationFrame(loop);
 }
+
+lockPortrait();
 loop();
-</script>
-<script>
-  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
+
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
 </script>
 </body>
 </html>
