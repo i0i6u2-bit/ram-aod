@@ -69,7 +69,7 @@
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    padding: 20px;
+    padding: 16px;
     touch-action: auto;
     overflow-y: auto;
   }
@@ -78,15 +78,15 @@
   }
   .card {
     width: 100%;
-    max-width: 370px;
+    max-width: 380px;
     background: #141414;
     border: 1px solid #2c2c2c;
     border-radius: 20px;
-    padding: 18px;
+    padding: 16px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    max-height: 92vh;
+    gap: 13px;
+    max-height: 94vh;
     overflow-y: auto;
   }
   .card h2 {
@@ -99,6 +99,55 @@
     font-size: 12px;
     color: #999;
     margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .roster-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-height: 54px;
+    padding: 8px;
+    background: #1b1b1b;
+    border: 1px solid #2b2b2b;
+    border-radius: 14px;
+    align-items: center;
+  }
+  .roster-item {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    background: #282828;
+    border: 1px solid #444;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    overflow: visible;
+  }
+  .roster-item img {
+    width: 78%;
+    height: 78%;
+    object-fit: contain;
+  }
+  .roster-remove {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: #e53e3e;
+    color: #fff;
+    border: 1px solid #141414;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    line-height: 1;
   }
   .presets {
     display: grid;
@@ -108,7 +157,7 @@
   .preset-btn {
     aspect-ratio: 1;
     background: #222;
-    border: 2px solid transparent;
+    border: 1px solid #333;
     border-radius: 12px;
     display: flex;
     align-items: center;
@@ -117,9 +166,9 @@
     overflow: hidden;
     cursor: pointer;
   }
-  .preset-btn.active {
+  .preset-btn:active {
+    background: #2c3e50;
     border-color: #4da3ff;
-    background: #1d2b3a;
   }
   .preset-btn img {
     width: 80%;
@@ -141,7 +190,7 @@
   .slider-row {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 4px;
   }
   .slider-header {
     display: flex;
@@ -169,6 +218,14 @@
     height: 18px;
     accent-color: #4da3ff;
   }
+  .hint-note {
+    font-size: 11px;
+    color: #888;
+    line-height: 1.35;
+    background: #1b1b1b;
+    padding: 8px 10px;
+    border-radius: 10px;
+  }
   .close-btn {
     width: 100%;
     padding: 12px;
@@ -193,7 +250,15 @@
     <h2>Настройки заставки</h2>
 
     <div>
-      <div class="section-title">Персонаж</div>
+      <div class="section-title">
+        <span>Сейчас на экране (до 6 шт.)</span>
+        <span id="rosterCount">1 / 6</span>
+      </div>
+      <div class="roster-bar" id="rosterBar"></div>
+    </div>
+
+    <div>
+      <div class="section-title">Добавить персонажа на экран</div>
       <div class="presets" id="presetsGrid">
         <button class="preset-btn" data-type="ram" title="Баран">
           <img src="app/src/main/res/drawable-nodpi/ram.png" alt="Ram">
@@ -206,25 +271,15 @@
         <button class="preset-btn" data-type="emoji" data-val="🤡" title="Клоун">🤡</button>
         <button class="preset-btn" data-type="emoji" data-val="🦆" title="Утка">🦆</button>
         <button class="preset-btn" data-type="emoji" data-val="💀" title="Череп">💀</button>
-        <button class="preset-btn" data-type="custom" id="customSlot" title="Своё фото" style="display:none;">
-          <img id="customThumb" src="" alt="Custom">
-        </button>
+        <button class="preset-btn" data-type="emoji" data-val="🔥" title="Огонь">🔥</button>
       </div>
     </div>
 
     <div>
       <label class="upload-btn">
-        📁 Загрузить своё фото с телефона
-        <input type="file" id="fileInput" accept="image/*" style="display:none;">
+        📁 Загрузить своё фото с телефона (можно несколько)
+        <input type="file" id="fileInput" accept="image/*" multiple style="display:none;">
       </label>
-    </div>
-
-    <div class="slider-row">
-      <div class="slider-header">
-        <span>Режим «Стая» (количество)</span>
-        <span id="countLabel">1</span>
-      </div>
-      <input type="range" id="countSlider" min="1" max="5" step="1" value="1">
     </div>
 
     <div class="slider-row">
@@ -243,6 +298,10 @@
       <input type="range" id="vibSlider" min="0" max="100" step="10" value="40">
     </div>
 
+    <div class="hint-note">
+      💡 Если в режиме «Не беспокоить» Android блокирует системный вибромотор, в системе vivo откройте: <b>Настройки → Звук и вибрация → Не беспокоить → Исключения / Разрешить вибрацию</b> (либо добавьте Chrome в исключения), чтобы система не глушила виброотклик.
+    </div>
+
     <div class="slider-row">
       <div class="slider-header">
         <span>Калибровка отступа рамки</span>
@@ -252,7 +311,7 @@
     </div>
 
     <label class="toggle-row">
-      <span>Неоновые вспышки и шлейф</span>
+      <span>Неоновые вспышки и шлейф кометы</span>
       <input type="checkbox" id="fxToggle" checked>
     </label>
 
@@ -271,8 +330,8 @@ const ctx = canvas.getContext('2d');
 const gearBtn = document.getElementById('gearBtn');
 const settingsPanel = document.getElementById('settingsPanel');
 
-const countSlider = document.getElementById('countSlider');
-const countLabel = document.getElementById('countLabel');
+const rosterBar = document.getElementById('rosterBar');
+const rosterCount = document.getElementById('rosterCount');
 const shakeSlider = document.getElementById('shakeSlider');
 const shakeLabel = document.getElementById('shakeLabel');
 const vibSlider = document.getElementById('vibSlider');
@@ -281,10 +340,7 @@ const marginSlider = document.getElementById('marginSlider');
 const marginLabel = document.getElementById('marginLabel');
 const fxToggle = document.getElementById('fxToggle');
 const infoToggle = document.getElementById('infoToggle');
-
 const fileInput = document.getElementById('fileInput');
-const customSlot = document.getElementById('customSlot');
-const customThumb = document.getElementById('customThumb');
 
 let W = window.innerWidth;
 let H = window.innerHeight;
@@ -313,11 +369,46 @@ function lockPortrait() {
   }
 }
 
+const MAX_ENTITIES = 6;
+const TARGET_AREA = 104 * 104;
+
+// 7 цветов радуги для случайного выбора шлейфа кометы
+const RAINBOW_COLORS = [
+  '#ff2a55', // Красный
+  '#ff8c1a', // Оранжевый
+  '#ffe600', // Желтый
+  '#00e676', // Зеленый
+  '#00e5ff', // Голубой
+  '#2979ff', // Синий
+  '#d500f9'  // Фиолетовый
+];
+
+// Подбираем случайный цвет радуги, которого сейчас нет у других ускоренных персонажей
+function pickUniqueRainbowColor(excludeEnt) {
+  const usedColors = new Set();
+  for (const other of entities) {
+    if (other !== excludeEnt && other.boosted && other.cometColor) {
+      usedColors.add(other.cometColor);
+    }
+  }
+  const available = RAINBOW_COLORS.filter(c => !usedColors.has(c));
+  const pool = available.length > 0 ? available : RAINBOW_COLORS;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function loadSavedRoster() {
+  try {
+    const raw = localStorage.getItem('aod_roster_v2');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed.slice(0, MAX_ENTITIES);
+    }
+  } catch (e) {}
+  return [{ type: 'ram', val: '' }];
+}
+
 let state = {
-  type: localStorage.getItem('aod_type') || 'ram',
-  val: localStorage.getItem('aod_val') || '🐸',
-  customData: localStorage.getItem('aod_custom') || '',
-  count: parseInt(localStorage.getItem('aod_count') || '1', 10),
+  roster: loadSavedRoster(),
   shakeSens: parseInt(localStorage.getItem('aod_shake') ?? '50', 10),
   vibPower: parseInt(localStorage.getItem('aod_vib') ?? '40', 10),
   borderMargin: parseInt(localStorage.getItem('aod_margin') ?? '4', 10),
@@ -325,13 +416,12 @@ let state = {
   infoEnabled: localStorage.getItem('aod_info') !== '0'
 };
 
-// Единая целевая площадь персонажа
-const TARGET_AREA = 105 * 105;
-let activeImg = null;
-let imgTrimBox = null; // Обрезка прозрачных полей для точного касания рамки
-const neonColors = ['#4da3ff', '#ff4d6d', '#4dff88', '#ffd24d', '#b84dff', '#4dfff3'];
+function saveRoster() {
+  try {
+    localStorage.setItem('aod_roster_v2', JSON.stringify(state.roster));
+  } catch (e) {}
+}
 
-// Автоматически находим непрозрачные границы картинки, чтобы она касалась рамки пиксель-в-пиксель
 function computeTrimBox(img) {
   try {
     const oc = document.createElement('canvas');
@@ -346,8 +436,7 @@ function computeTrimBox(img) {
     let found = false;
     for (let y = 0; y < sh; y++) {
       for (let x = 0; x < sw; x++) {
-        const a = data[(y * sw + x) * 4 + 3];
-        if (a > 25) {
+        if (data[(y * sw + x) * 4 + 3] > 25) {
           if (x < minX) minX = x;
           if (x > maxX) maxX = x;
           if (y < minY) minY = y;
@@ -368,70 +457,131 @@ function computeTrimBox(img) {
   }
 }
 
-function loadSprite() {
-  activeImg = null;
-  imgTrimBox = null;
-  if (state.type === 'ram') {
-    const img = new Image();
-    img.src = 'app/src/main/res/drawable-nodpi/ram.png';
-    img.onload = () => {
-      activeImg = img;
-      imgTrimBox = computeTrimBox(img);
-    };
-  } else if (state.type === 'custom' && state.customData) {
-    const img = new Image();
-    img.src = state.customData;
-    img.onload = () => {
-      activeImg = img;
-      imgTrimBox = computeTrimBox(img);
-    };
-  }
-}
-
-function getSpriteDimensions() {
-  if ((state.type === 'ram' || state.type === 'custom') && activeImg) {
-    const srcW = imgTrimBox ? imgTrimBox.sw : activeImg.width;
-    const srcH = imgTrimBox ? imgTrimBox.sh : activeImg.height;
-    const ratio = srcW / srcH;
-    const h = Math.sqrt(TARGET_AREA / ratio);
-    const w = h * ratio;
-    return { w: Math.round(w), h: Math.round(h) };
-  } else if (state.type === 'dvd') {
-    return { w: 112, h: 52 };
-  }
-  return { w: 88, h: 88 };
-}
-
-// Массив объектов ("Стая")
 let entities = [];
-let wallFlashes = []; // Неоновые вспышки на краях экрана
-let sparks = [];      // Искры при угловом джекпоте
+let wallFlashes = [];
+let sparks = [];
 
-function syncEntities() {
-  const { w, h } = getSpriteDimensions();
-  while (entities.length < state.count) {
-    const dir = (Math.random() * Math.PI * 2);
-    const spd = 2.3;
-    entities.push({
-      x: Math.max(20, Math.min(W - w - 20, Math.random() * (W - w))),
-      y: Math.max(60, Math.min(H - h - 60, Math.random() * (H - h))),
-      vx: Math.cos(dir) * spd,
-      vy: Math.sin(dir) * spd,
-      angle: 0,
-      angVel: (Math.random() > 0.5 ? 1 : -1) * 0.008,
-      color: neonColors[entities.length % neonColors.length],
-      trail: []
-    });
+// Активация режима ускорения с уникальным радужным шлейфом
+function activateCometBoost(ent) {
+  if (!ent.boosted) {
+    ent.boosted = true;
+    ent.cometColor = pickUniqueRainbowColor(ent);
+    ent.trail.length = 0;
+  } else if (!ent.cometColor) {
+    ent.cometColor = pickUniqueRainbowColor(ent);
   }
-  if (entities.length > state.count) {
-    entities.length = state.count;
+}
+
+function createEntityFromItem(item, index) {
+  const dir = Math.random() * Math.PI * 2;
+  const spd = 2.3;
+  const ent = {
+    type: item.type,
+    val: item.val || '',
+    img: null,
+    trimBox: null,
+    w: 88,
+    h: 88,
+    x: Math.max(24, Math.min(W - 120, Math.random() * (W - 110))),
+    y: Math.max(70, Math.min(H - 130, Math.random() * (H - 120))),
+    vx: Math.cos(dir) * spd,
+    vy: Math.sin(dir) * spd,
+    angle: 0,
+    angVel: (Math.random() > 0.5 ? 1 : -1) * 0.008,
+    color: RAINBOW_COLORS[index % RAINBOW_COLORS.length],
+    boosted: false,
+    cometColor: null,
+    trail: []
+  };
+
+  if (item.type === 'dvd') {
+    ent.w = 112;
+    ent.h = 52;
+  } else if (item.type === 'ram' || item.type === 'custom') {
+    const img = new Image();
+    img.src = item.type === 'ram' ? 'app/src/main/res/drawable-nodpi/ram.png' : item.val;
+    img.onload = () => {
+      ent.img = img;
+      ent.trimBox = computeTrimBox(img);
+      const srcW = ent.trimBox ? ent.trimBox.sw : img.width;
+      const srcH = ent.trimBox ? ent.trimBox.sh : img.height;
+      const ratio = srcW / srcH;
+      const h = Math.sqrt(TARGET_AREA / ratio);
+      const w = h * ratio;
+      ent.w = Math.round(w);
+      ent.h = Math.round(h);
+    };
   }
+  return ent;
+}
+
+function rebuildEntities() {
+  entities = state.roster.map((item, idx) => createEntityFromItem(item, idx));
+}
+
+function addCharacterToRoster(type, val = '') {
+  if (state.roster.length >= MAX_ENTITIES) {
+    state.roster.shift();
+    entities.shift();
+  }
+  const item = { type, val };
+  state.roster.push(item);
+  entities.push(createEntityFromItem(item, entities.length));
+  saveRoster();
+  renderRosterUI();
+}
+
+function removeCharacterFromRoster(index) {
+  if (state.roster.length <= 1) return;
+  state.roster.splice(index, 1);
+  entities.splice(index, 1);
+  saveRoster();
+  renderRosterUI();
+}
+
+function renderRosterUI() {
+  rosterCount.textContent = `${state.roster.length} / ${MAX_ENTITIES}`;
+  rosterBar.innerHTML = '';
+
+  state.roster.forEach((item, idx) => {
+    const slot = document.createElement('div');
+    slot.className = 'roster-item';
+
+    if (item.type === 'ram') {
+      const im = document.createElement('img');
+      im.src = 'app/src/main/res/drawable-nodpi/ram.png';
+      slot.appendChild(im);
+    } else if (item.type === 'custom') {
+      const im = document.createElement('img');
+      im.src = item.val;
+      slot.appendChild(im);
+    } else if (item.type === 'dvd') {
+      const sp = document.createElement('span');
+      sp.style.fontSize = '13px';
+      sp.style.fontWeight = '900';
+      sp.textContent = 'DVD';
+      slot.appendChild(sp);
+    } else {
+      slot.textContent = item.val || '🐸';
+    }
+
+    if (state.roster.length > 1) {
+      const del = document.createElement('button');
+      del.className = 'roster-remove';
+      del.textContent = '×';
+      del.title = 'Убрать';
+      del.addEventListener('click', (e) => {
+        e.stopPropagation();
+        removeCharacterFromRoster(idx);
+      });
+      slot.appendChild(del);
+    }
+
+    rosterBar.appendChild(slot);
+  });
 }
 
 function updateUI() {
-  countSlider.value = state.count;
-  countLabel.textContent = state.count === 1 ? '1 (соло)' : `${state.count} шт.`;
-
   shakeSlider.value = state.shakeSens;
   shakeLabel.textContent = state.shakeSens === 0 ? 'Выкл' : `${state.shakeSens}%`;
 
@@ -444,35 +594,18 @@ function updateUI() {
   fxToggle.checked = state.fxEnabled;
   infoToggle.checked = state.infoEnabled;
 
-  if (state.customData) {
-    customSlot.style.display = 'flex';
-    customThumb.src = state.customData;
-  }
-
-  document.querySelectorAll('.preset-btn').forEach(btn => {
-    const bType = btn.dataset.type;
-    const bVal = btn.dataset.val;
-    const isMatch = (bType === state.type) && (bType !== 'emoji' || bVal === state.val);
-    btn.classList.toggle('active', isMatch);
-  });
+  renderRosterUI();
 }
 
-loadSprite();
-syncEntities();
+rebuildEntities();
 updateUI();
 
 document.querySelectorAll('.preset-btn').forEach(btn => {
   btn.addEventListener('click', () => {
-    state.type = btn.dataset.type;
-    if (btn.dataset.val) state.val = btn.dataset.val;
-    localStorage.setItem('aod_type', state.type);
-    localStorage.setItem('aod_val', state.val);
-    loadSprite();
-    updateUI();
+    addCharacterToRoster(btn.dataset.type, btn.dataset.val || '');
   });
 });
 
-// Пошаговое сжатие без потери резкости
 function resizeImageHighQuality(img, maxSide) {
   let curW = img.width;
   let curH = img.height;
@@ -512,31 +645,22 @@ function resizeImageHighQuality(img, maxSide) {
 }
 
 fileInput.addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (ev) => {
-    const tempImg = new Image();
-    tempImg.onload = () => {
-      state.customData = resizeImageHighQuality(tempImg, 480);
-      state.type = 'custom';
-      try {
-        localStorage.setItem('aod_custom', state.customData);
-        localStorage.setItem('aod_type', 'custom');
-      } catch (err) {}
-      loadSprite();
-      updateUI();
-    };
-    tempImg.src = ev.target.result;
-  };
-  reader.readAsDataURL(file);
-});
+  const files = Array.from(e.target.files || []);
+  if (files.length === 0) return;
 
-countSlider.addEventListener('input', () => {
-  state.count = parseInt(countSlider.value, 10);
-  localStorage.setItem('aod_count', state.count);
-  syncEntities();
-  updateUI();
+  files.slice(0, MAX_ENTITIES).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const tempImg = new Image();
+      tempImg.onload = () => {
+        const compressed = resizeImageHighQuality(tempImg, 360);
+        addCharacterToRoster('custom', compressed);
+      };
+      tempImg.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  fileInput.value = '';
 });
 
 shakeSlider.addEventListener('input', () => {
@@ -569,18 +693,23 @@ infoToggle.addEventListener('change', () => {
 });
 
 function triggerVibrate(intensityScale = 1.0, isJackpot = false) {
-  if (state.vibPower > 0 && navigator.vibrate) {
-    const baseMs = 6 + (state.vibPower / 100) * 48;
-    const duration = Math.round(Math.min(75, Math.max(5, baseMs * intensityScale)));
+  if (state.vibPower <= 0) return;
+  const vibFn = navigator.vibrate || navigator.webkitVibrate || navigator.mozVibrate;
+  if (!vibFn) return;
+
+  const baseMs = 12 + (state.vibPower / 100) * 58;
+  const duration = Math.round(Math.min(85, Math.max(10, baseMs * intensityScale)));
+
+  try {
     if (isJackpot) {
-      navigator.vibrate([duration, 45, Math.round(duration * 1.4)]);
+      vibFn.call(navigator, [duration, 40, Math.round(duration * 1.4)]);
     } else {
-      navigator.vibrate(duration);
+      vibFn.call(navigator, [duration]);
     }
-  }
+  } catch (e) {}
 }
 
-// Батарея (если поддерживается браузером)
+// Батарея
 let batteryLevel = null;
 let batteryCharging = false;
 if (navigator.getBattery) {
@@ -597,6 +726,7 @@ if (navigator.getBattery) {
 
 // Физика инерции "шарика в коробке"
 const BASE_SPEED = 2.3;
+const BOOST_THRESHOLD = 3.4; // Выше этой скорости персонаж считается ускоренным и тянет шлейф
 const MAX_SPEED = 22.0;
 const RESTITUTION = 0.85;
 
@@ -630,9 +760,11 @@ window.addEventListener('devicemotion', (e) => {
   for (let i = 0; i < entities.length; i++) {
     const ent = entities[i];
     if (ent === draggedEntity) continue;
-    // Тяжелый шарик по инерции летит противоположно ускорению телефона
     ent.vx += (-ax) * gain * dt;
     ent.vy += (ay) * gain * dt;
+    if (Math.hypot(ent.vx, ent.vy) > BOOST_THRESHOLD) {
+      activateCometBoost(ent);
+    }
   }
 });
 
@@ -676,23 +808,22 @@ canvas.addEventListener('touchstart', (e) => {
   draggedEntity = null;
   magnetPos = null;
 
-  const { w, h } = getSpriteDimensions();
   const pad = 28;
-
-  // Проверяем, схватил ли палец кого-то из персонажей
   for (let i = entities.length - 1; i >= 0; i--) {
     const ent = entities[i];
-    if (tx >= ent.x - pad && tx <= ent.x + w + pad &&
-        ty >= ent.y - pad && ty <= ent.y + h + pad) {
+    if (tx >= ent.x - pad && tx <= ent.x + ent.w + pad &&
+        ty >= ent.y - pad && ty <= ent.y + ent.h + pad) {
       draggedEntity = ent;
       ent.vx = 0;
       ent.vy = 0;
+      ent.boosted = false;
+      ent.cometColor = null;
+      ent.trail.length = 0;
       pointerHistory = [{ x: tx, y: ty, t: touchStartTime }];
       break;
     }
   }
 
-  // Если ткнули в пустое место — включаем режим магнита при удержании
   if (!draggedEntity) {
     magnetPos = { x: tx, y: ty };
   }
@@ -706,10 +837,9 @@ canvas.addEventListener('touchmove', (e) => {
 
   if (draggedEntity) {
     touchMoved = true;
-    const { w, h } = getSpriteDimensions();
     const m = state.borderMargin;
-    draggedEntity.x = Math.max(m, Math.min(W - w - m, tx - w / 2));
-    draggedEntity.y = Math.max(m, Math.min(H - h - m, ty - h / 2));
+    draggedEntity.x = Math.max(m, Math.min(W - draggedEntity.w - m, tx - draggedEntity.w / 2));
+    draggedEntity.y = Math.max(m, Math.min(H - draggedEntity.h - m, ty - draggedEntity.h / 2));
 
     const now = performance.now();
     pointerHistory.push({ x: tx, y: ty, t: now });
@@ -736,11 +866,15 @@ canvas.addEventListener('touchend', () => {
       const dt = Math.max(12, now - first.t);
       const throwVx = ((last.x - first.x) / dt) * 16.67;
       const throwVy = ((last.y - first.y) / dt) * 16.67;
+      const throwSpeed = Math.hypot(throwVx, throwVy);
 
-      if (Math.hypot(throwVx, throwVy) > 1.8) {
+      if (throwSpeed > 1.8) {
         draggedEntity.vx = throwVx;
         draggedEntity.vy = throwVy;
         draggedEntity.angVel = (throwVx * 0.012);
+        if (throwSpeed > BOOST_THRESHOLD) {
+          activateCometBoost(draggedEntity);
+        }
       } else {
         const a = Math.random() * Math.PI * 2;
         draggedEntity.vx = Math.cos(a) * BASE_SPEED;
@@ -753,19 +887,20 @@ canvas.addEventListener('touchend', () => {
     return;
   }
 
-  // При отпускании магнита персонажи получают легкий импульс разлета
   if (magnetPos && touchMoved) {
     for (const ent of entities) {
-      const dx = (ent.x + 40) - magnetPos.x;
-      const dy = (ent.y + 40) - magnetPos.y;
+      const dx = (ent.x + ent.w / 2) - magnetPos.x;
+      const dy = (ent.y + ent.h / 2) - magnetPos.y;
       const dist = Math.max(20, Math.hypot(dx, dy));
-      ent.vx += (dx / dist) * 4.5;
-      ent.vy += (dy / dist) * 4.5;
+      ent.vx += (dx / dist) * 5.2;
+      ent.vy += (dy / dist) * 5.2;
+      if (Math.hypot(ent.vx, ent.vy) > BOOST_THRESHOLD) {
+        activateCometBoost(ent);
+      }
     }
   }
   magnetPos = null;
 
-  // Короткий тап по пустому экрану — переключение полноэкранного режима и шестеренки
   const tapDuration = performance.now() - touchStartTime;
   if (!touchMoved && tapDuration < 320) {
     if (document.fullscreenElement) {
@@ -852,47 +987,50 @@ function drawClock() {
   }
 }
 
-function handleWallHit(ent, side, impactSpeed, rw, rh) {
+function handleWallHit(ent, side, impactSpeed) {
   const intensity = Math.min(1.6, Math.max(0.25, impactSpeed / 10));
   const spinDir = ent.angVel >= 0 ? -1 : 1;
   ent.angVel = spinDir * (0.015 + Math.min(0.14, impactSpeed * 0.011));
 
-  if (state.type === 'dvd') {
-    ent.color = neonColors[Math.floor(Math.random() * neonColors.length)];
+  if (ent.type === 'dvd') {
+    ent.color = RAINBOW_COLORS[Math.floor(Math.random() * RAINBOW_COLORS.length)];
   }
 
+  const activeColor = (ent.boosted && ent.cometColor) ? ent.cometColor : ent.color;
   const m = state.borderMargin;
   const nearLeft = ent.x <= m + 16;
-  const nearRight = ent.x + rw >= W - m - 16;
+  const nearRight = ent.x + ent.w >= W - m - 16;
   const nearTop = ent.y <= m + 16;
-  const nearBottom = ent.y + rh >= H - m - 16;
+  const nearBottom = ent.y + ent.h >= H - m - 16;
   const isCorner = (nearLeft || nearRight) && (nearTop || nearBottom);
 
-  const flashPos = (side === 'left' || side === 'right') ? (ent.y + rh / 2) : (ent.x + rw / 2);
-  addWallFlash(side, flashPos, ent.color, intensity);
+  const flashPos = (side === 'left' || side === 'right') ? (ent.y + ent.h / 2) : (ent.x + ent.w / 2);
+  addWallFlash(side, flashPos, activeColor, intensity);
 
   if (isCorner) {
-    spawnJackpotSparks(ent.x + rw / 2, ent.y + rh / 2, ent.color);
+    spawnJackpotSparks(ent.x + ent.w / 2, ent.y + ent.h / 2, activeColor);
     triggerVibrate(intensity, true);
   } else {
     triggerVibrate(intensity, false);
   }
 }
 
-// Упругие столкновения персонажей друг с другом в режиме "Стая"
-function resolveEntityCollisions(rw, rh) {
+// Столкновения персонажей с передачей ускорения и шлейфа кометы
+function resolveEntityCollisions() {
   if (entities.length < 2) return;
-  const radius = Math.min(rw, rh) * 0.44;
-  const minDist = radius * 2;
 
   for (let i = 0; i < entities.length; i++) {
     for (let j = i + 1; j < entities.length; j++) {
       const a = entities[i];
       const b = entities[j];
-      const ax = a.x + rw / 2;
-      const ay = a.y + rh / 2;
-      const bx = b.x + rw / 2;
-      const by = b.y + rh / 2;
+      const rA = Math.min(a.w, a.h) * 0.44;
+      const rB = Math.min(b.w, b.h) * 0.44;
+      const minDist = rA + rB;
+
+      const ax = a.x + a.w / 2;
+      const ay = a.y + a.h / 2;
+      const bx = b.x + b.w / 2;
+      const by = b.y + b.h / 2;
       const dx = bx - ax;
       const dy = by - ay;
       const dist = Math.hypot(dx, dy);
@@ -910,9 +1048,19 @@ function resolveEntityCollisions(rw, rh) {
         const velAlongNormal = rvx * nx + rvy * ny;
 
         if (velAlongNormal < 0) {
+          const wasABoosted = a.boosted || Math.hypot(a.vx, a.vy) > BOOST_THRESHOLD;
+          const wasBBoosted = b.boosted || Math.hypot(b.vx, b.vy) > BOOST_THRESHOLD;
+
           const imp = -1.9 * velAlongNormal * 0.5;
           if (a !== draggedEntity) { a.vx -= imp * nx; a.vy -= imp * ny; }
           if (b !== draggedEntity) { b.vx += imp * nx; b.vy += imp * ny; }
+
+          // Если один из столкнувшихся был ускорен — второй получает импульс и свой уникальный радужный шлейф
+          if (wasABoosted || wasBBoosted) {
+            if (Math.hypot(a.vx, a.vy) > BOOST_THRESHOLD) activateCometBoost(a);
+            if (Math.hypot(b.vx, b.vy) > BOOST_THRESHOLD) activateCometBoost(b);
+          }
+
           if (Math.abs(velAlongNormal) > 3.5) {
             triggerVibrate(0.35, false);
           }
@@ -985,18 +1133,18 @@ function drawSparks() {
   }
 }
 
-function drawEntitySprite(ent, rw, rh) {
-  if ((state.type === 'ram' || state.type === 'custom') && activeImg) {
-    if (imgTrimBox) {
+function drawEntitySprite(ent) {
+  if ((ent.type === 'ram' || ent.type === 'custom') && ent.img) {
+    if (ent.trimBox) {
       ctx.drawImage(
-        activeImg,
-        imgTrimBox.sx, imgTrimBox.sy, imgTrimBox.sw, imgTrimBox.sh,
-        -rw / 2, -rh / 2, rw, rh
+        ent.img,
+        ent.trimBox.sx, ent.trimBox.sy, ent.trimBox.sw, ent.trimBox.sh,
+        -ent.w / 2, -ent.h / 2, ent.w, ent.h
       );
     } else {
-      ctx.drawImage(activeImg, -rw / 2, -rh / 2, rw, rh);
+      ctx.drawImage(ent.img, -ent.w / 2, -ent.h / 2, ent.w, ent.h);
     }
-  } else if (state.type === 'dvd') {
+  } else if (ent.type === 'dvd') {
     ctx.fillStyle = ent.color;
     ctx.font = 'italic 900 36px sans-serif';
     ctx.textAlign = 'center';
@@ -1009,7 +1157,43 @@ function drawEntitySprite(ent, rw, rh) {
     ctx.font = '76px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(state.type === 'emoji' ? state.val : '🐏', 0, 4);
+    ctx.fillText(ent.type === 'emoji' ? ent.val : '🐏', 0, 4);
+  }
+}
+
+// Рисуем шлейф кометы только когда персонаж ускорен
+function drawCometTrail(ent) {
+  if (!state.fxEnabled || ent.trail.length < 2) return;
+
+  const trailColor = ent.cometColor || ent.color;
+  const baseRadius = Math.min(ent.w, ent.h) * 0.36;
+
+  for (let t = 1; t < ent.trail.length; t++) {
+    const p0 = ent.trail[t - 1];
+    const p1 = ent.trail[t];
+    const ratio = t / ent.trail.length;
+
+    ctx.save();
+    ctx.strokeStyle = trailColor;
+    ctx.globalAlpha = ratio * 0.55;
+    ctx.lineWidth = baseRadius * ratio * 1.55;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y);
+    ctx.lineTo(p1.x, p1.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  for (let t = 0; t < ent.trail.length - 1; t += 2) {
+    const tr = ent.trail[t];
+    const ratio = (t + 1) / ent.trail.length;
+    ctx.save();
+    ctx.globalAlpha = ratio * 0.25;
+    ctx.translate(tr.x, tr.y);
+    ctx.rotate(tr.angle);
+    drawEntitySprite(ent);
+    ctx.restore();
   }
 }
 
@@ -1019,17 +1203,14 @@ function loop() {
 
   drawClock();
 
-  const { w: rw, h: rh } = getSpriteDimensions();
   const m = state.borderMargin;
 
-  // Учет поворота картинки при расчете точных границ (чтобы углы не залезали за край экрана)
   for (let i = 0; i < entities.length; i++) {
     const ent = entities[i];
 
-    // Притяжение к магниту пальца
     if (magnetPos && ent !== draggedEntity) {
-      const dx = magnetPos.x - (ent.x + rw / 2);
-      const dy = magnetPos.y - (ent.y + rh / 2);
+      const dx = magnetPos.x - (ent.x + ent.w / 2);
+      const dy = magnetPos.y - (ent.y + ent.h / 2);
       const dist = Math.max(30, Math.hypot(dx, dy));
       ent.vx += (dx / dist) * 0.45;
       ent.vy += (dy / dist) * 0.45;
@@ -1049,23 +1230,31 @@ function loop() {
       }
     }
 
+    // Проверяем статус ускорения: как только скорость падает до обычной — выключаем комету
+    const currentSpeed = Math.hypot(ent.vx, ent.vy);
+    if (currentSpeed > BOOST_THRESHOLD && ent !== draggedEntity) {
+      activateCometBoost(ent);
+    } else if (currentSpeed <= BOOST_THRESHOLD) {
+      ent.boosted = false;
+      ent.cometColor = null;
+    }
+
     ent.angle += ent.angVel;
     if (Math.abs(ent.angVel) > 0.006) {
       ent.angVel *= 0.99;
     }
 
-    // Вычисляем реальный габаритный прямоугольник с учетом текущего угла поворота
     const cosA = Math.abs(Math.cos(ent.angle));
     const sinA = Math.abs(Math.sin(ent.angle));
-    const rotW = rw * cosA + rh * sinA;
-    const rotH = rw * sinA + rh * cosA;
-    const padX = (rotW - rw) * 0.5;
-    const padY = (rotH - rh) * 0.5;
+    const rotW = ent.w * cosA + ent.h * sinA;
+    const rotH = ent.w * sinA + ent.h * cosA;
+    const padX = (rotW - ent.w) * 0.5;
+    const padY = (rotH - ent.h) * 0.5;
 
     const minX = m + padX;
-    const maxX = Math.max(minX, W - rw - m - padX);
+    const maxX = Math.max(minX, W - ent.w - m - padX);
     const minY = m + padY;
-    const maxY = Math.max(minY, H - rh - m - padY);
+    const maxY = Math.max(minY, H - ent.h - m - padY);
 
     if (ent !== draggedEntity) {
       ent.x += ent.vx;
@@ -1075,62 +1264,52 @@ function loop() {
         const hitSpd = Math.abs(ent.vx);
         ent.x = minX;
         ent.vx = hitSpd * RESTITUTION;
-        handleWallHit(ent, 'left', hitSpd, rw, rh);
+        handleWallHit(ent, 'left', hitSpd);
       } else if (ent.x >= maxX) {
         const hitSpd = Math.abs(ent.vx);
         ent.x = maxX;
         ent.vx = -hitSpd * RESTITUTION;
-        handleWallHit(ent, 'right', hitSpd, rw, rh);
+        handleWallHit(ent, 'right', hitSpd);
       }
 
       if (ent.y <= minY) {
         const hitSpd = Math.abs(ent.vy);
         ent.y = minY;
         ent.vy = hitSpd * RESTITUTION;
-        handleWallHit(ent, 'top', hitSpd, rw, rh);
+        handleWallHit(ent, 'top', hitSpd);
       } else if (ent.y >= maxY) {
         const hitSpd = Math.abs(ent.vy);
         ent.y = maxY;
         ent.vy = -hitSpd * RESTITUTION;
-        handleWallHit(ent, 'bottom', hitSpd, rw, rh);
+        handleWallHit(ent, 'bottom', hitSpd);
       }
     } else {
       ent.x = Math.max(minX, Math.min(maxX, ent.x));
       ent.y = Math.max(minY, Math.min(maxY, ent.y));
     }
 
-    // Обновление шлейфа при высокой скорости
-    if (state.fxEnabled && speed > 4.2) {
-      ent.trail.push({ x: ent.x + rw / 2, y: ent.y + rh / 2, angle: ent.angle, alpha: 0.28 });
-      if (ent.trail.length > 6) ent.trail.shift();
+    // Шлейф накапливается ТОЛЬКО пока ent.boosted === true; при замедлении плавно тает и исчезает
+    if (state.fxEnabled && ent.boosted) {
+      ent.trail.push({ x: ent.x + ent.w / 2, y: ent.y + ent.h / 2, angle: ent.angle });
+      const maxTrailLen = Math.min(18, Math.max(8, Math.round(currentSpeed * 1.1)));
+      while (ent.trail.length > maxTrailLen) {
+        ent.trail.shift();
+      }
     } else if (ent.trail.length > 0) {
       ent.trail.shift();
     }
   }
 
-  resolveEntityCollisions(rw, rh);
+  resolveEntityCollisions();
 
-  // Отрисовка шлейфа и персонажей
   for (let i = 0; i < entities.length; i++) {
     const ent = entities[i];
-
-    if (state.fxEnabled && ent.trail.length > 0) {
-      for (let t = 0; t < ent.trail.length; t++) {
-        const tr = ent.trail[t];
-        const ratio = (t + 1) / ent.trail.length;
-        ctx.save();
-        ctx.globalAlpha = tr.alpha * ratio * 0.6;
-        ctx.translate(tr.x, tr.y);
-        ctx.rotate(tr.angle);
-        drawEntitySprite(ent, rw, rh);
-        ctx.restore();
-      }
-    }
+    drawCometTrail(ent);
 
     ctx.save();
-    ctx.translate(ent.x + rw / 2, ent.y + rh / 2);
+    ctx.translate(ent.x + ent.w / 2, ent.y + ent.h / 2);
     ctx.rotate(ent.angle);
-    drawEntitySprite(ent, rw, rh);
+    drawEntitySprite(ent);
     ctx.restore();
   }
 
