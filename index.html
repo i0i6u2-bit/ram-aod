@@ -69,48 +69,51 @@
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    padding: 24px;
+    padding: 20px;
     touch-action: auto;
+    overflow-y: auto;
   }
   #settingsPanel.open {
     display: flex;
   }
   .card {
     width: 100%;
-    max-width: 360px;
+    max-width: 370px;
     background: #141414;
     border: 1px solid #2c2c2c;
     border-radius: 20px;
-    padding: 20px;
+    padding: 18px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 14px;
+    max-height: 92vh;
+    overflow-y: auto;
   }
   .card h2 {
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 600;
     text-align: center;
     color: #f0f0f0;
   }
   .section-title {
-    font-size: 13px;
+    font-size: 12px;
     color: #999;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
   }
   .presets {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
+    gap: 8px;
   }
   .preset-btn {
     aspect-ratio: 1;
     background: #222;
     border: 2px solid transparent;
-    border-radius: 14px;
+    border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 32px;
+    font-size: 28px;
     overflow: hidden;
     cursor: pointer;
   }
@@ -124,26 +127,26 @@
     object-fit: contain;
   }
   .upload-btn {
+    display: block;
     width: 100%;
-    padding: 12px;
+    padding: 10px;
     background: #242424;
     border: 1px dashed #555;
     border-radius: 12px;
     color: #e0e0e0;
-    font-size: 14px;
+    font-size: 13px;
     text-align: center;
     cursor: pointer;
-    display: block;
   }
   .slider-row {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 5px;
   }
   .slider-header {
     display: flex;
     justify-content: space-between;
-    font-size: 14px;
+    font-size: 13px;
     color: #ddd;
   }
   input[type="range"] {
@@ -153,9 +156,22 @@
     background: #333;
     border-radius: 4px;
   }
+  .toggle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    color: #ddd;
+    padding: 2px 0;
+  }
+  .toggle-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #4da3ff;
+  }
   .close-btn {
     width: 100%;
-    padding: 13px;
+    padding: 12px;
     background: #2b6cb0;
     border: none;
     border-radius: 12px;
@@ -163,6 +179,7 @@
     font-size: 15px;
     font-weight: 600;
     cursor: pointer;
+    margin-top: 2px;
   }
 </style>
 </head>
@@ -176,13 +193,13 @@
     <h2>Настройки заставки</h2>
 
     <div>
-      <div class="section-title">Выберите персонажа</div>
+      <div class="section-title">Персонаж</div>
       <div class="presets" id="presetsGrid">
         <button class="preset-btn" data-type="ram" title="Баран">
           <img src="app/src/main/res/drawable-nodpi/ram.png" alt="Ram">
         </button>
         <button class="preset-btn" data-type="dvd" title="DVD">
-          <span style="font-size:16px;font-weight:900;letter-spacing:1px;color:#fff;">DVD</span>
+          <span style="font-size:15px;font-weight:900;letter-spacing:1px;color:#fff;">DVD</span>
         </button>
         <button class="preset-btn" data-type="emoji" data-val="🐸" title="Лягушка">🐸</button>
         <button class="preset-btn" data-type="emoji" data-val="🗿" title="Моаи">🗿</button>
@@ -204,10 +221,18 @@
 
     <div class="slider-row">
       <div class="slider-header">
-        <span>Чувствительность встряхивания</span>
-        <span id="shakeLabel">60%</span>
+        <span>Режим «Стая» (количество)</span>
+        <span id="countLabel">1</span>
       </div>
-      <input type="range" id="shakeSlider" min="0" max="100" step="10" value="60">
+      <input type="range" id="countSlider" min="1" max="5" step="1" value="1">
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span>Чувствительность встряхивания</span>
+        <span id="shakeLabel">50%</span>
+      </div>
+      <input type="range" id="shakeSlider" min="0" max="100" step="10" value="50">
     </div>
 
     <div class="slider-row">
@@ -218,6 +243,24 @@
       <input type="range" id="vibSlider" min="0" max="100" step="10" value="40">
     </div>
 
+    <div class="slider-row">
+      <div class="slider-header">
+        <span>Калибровка отступа рамки</span>
+        <span id="marginLabel">4 px</span>
+      </div>
+      <input type="range" id="marginSlider" min="0" max="24" step="2" value="4">
+    </div>
+
+    <label class="toggle-row">
+      <span>Неоновые вспышки и шлейф</span>
+      <input type="checkbox" id="fxToggle" checked>
+    </label>
+
+    <label class="toggle-row">
+      <span>Дата и заряд батареи под часами</span>
+      <input type="checkbox" id="infoToggle" checked>
+    </label>
+
     <button class="close-btn" id="closeSettings">Готово</button>
   </div>
 </div>
@@ -227,10 +270,18 @@ const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 const gearBtn = document.getElementById('gearBtn');
 const settingsPanel = document.getElementById('settingsPanel');
+
+const countSlider = document.getElementById('countSlider');
+const countLabel = document.getElementById('countLabel');
 const shakeSlider = document.getElementById('shakeSlider');
 const shakeLabel = document.getElementById('shakeLabel');
 const vibSlider = document.getElementById('vibSlider');
 const vibLabel = document.getElementById('vibLabel');
+const marginSlider = document.getElementById('marginSlider');
+const marginLabel = document.getElementById('marginLabel');
+const fxToggle = document.getElementById('fxToggle');
+const infoToggle = document.getElementById('infoToggle');
+
 const fileInput = document.getElementById('fileInput');
 const customSlot = document.getElementById('customSlot');
 const customThumb = document.getElementById('customThumb');
@@ -240,8 +291,9 @@ let H = window.innerHeight;
 let dpr = Math.min(window.devicePixelRatio || 1, 3);
 
 function resize() {
-  W = window.innerWidth;
-  H = window.innerHeight;
+  const rect = document.documentElement.getBoundingClientRect();
+  W = Math.floor(rect.width || window.innerWidth);
+  H = Math.floor(rect.height || window.innerHeight);
   dpr = Math.min(window.devicePixelRatio || 1, 3);
   canvas.width = W * dpr;
   canvas.height = H * dpr;
@@ -251,6 +303,9 @@ function resize() {
 }
 resize();
 window.addEventListener('resize', resize);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', resize);
+}
 
 function lockPortrait() {
   if (screen.orientation && screen.orientation.lock) {
@@ -262,70 +317,132 @@ let state = {
   type: localStorage.getItem('aod_type') || 'ram',
   val: localStorage.getItem('aod_val') || '🐸',
   customData: localStorage.getItem('aod_custom') || '',
-  shakeSens: parseInt(localStorage.getItem('aod_shake') ?? '60', 10),
-  vibPower: parseInt(localStorage.getItem('aod_vib') ?? '40', 10)
+  count: parseInt(localStorage.getItem('aod_count') || '1', 10),
+  shakeSens: parseInt(localStorage.getItem('aod_shake') ?? '50', 10),
+  vibPower: parseInt(localStorage.getItem('aod_vib') ?? '40', 10),
+  borderMargin: parseInt(localStorage.getItem('aod_margin') ?? '4', 10),
+  fxEnabled: localStorage.getItem('aod_fx') !== '0',
+  infoEnabled: localStorage.getItem('aod_info') !== '0'
 };
 
-const TARGET_AREA = 105 * 94;
+// Единая целевая площадь персонажа
+const TARGET_AREA = 105 * 105;
 let activeImg = null;
-let spriteW = 105;
-let spriteH = 94;
-let dvdColor = '#4da3ff';
-const dvdColors = ['#4da3ff', '#ff4d6d', '#4dff88', '#ffd24d', '#b84dff', '#4dfff3'];
+let imgTrimBox = null; // Обрезка прозрачных полей для точного касания рамки
+const neonColors = ['#4da3ff', '#ff4d6d', '#4dff88', '#ffd24d', '#b84dff', '#4dfff3'];
 
-function computeSpriteDimensions(img) {
-  if (!img || !img.width || !img.height) {
-    spriteW = 105;
-    spriteH = 94;
-    return;
-  }
-  const ratio = img.width / img.height;
-  spriteH = Math.round(Math.sqrt(TARGET_AREA / ratio));
-  spriteW = Math.round(spriteH * ratio);
-  const maxDim = 155;
-  const minDim = 65;
-  if (Math.max(spriteW, spriteH) > maxDim) {
-    const k = maxDim / Math.max(spriteW, spriteH);
-    spriteW = Math.round(spriteW * k);
-    spriteH = Math.round(spriteH * k);
-  } else if (Math.min(spriteW, spriteH) < minDim) {
-    const k = minDim / Math.min(spriteW, spriteH);
-    spriteW = Math.round(spriteW * k);
-    spriteH = Math.round(spriteH * k);
+// Автоматически находим непрозрачные границы картинки, чтобы она касалась рамки пиксель-в-пиксель
+function computeTrimBox(img) {
+  try {
+    const oc = document.createElement('canvas');
+    const sw = Math.min(img.width, 200);
+    const sh = Math.min(img.height, 200);
+    oc.width = sw;
+    oc.height = sh;
+    const octx = oc.getContext('2d');
+    octx.drawImage(img, 0, 0, sw, sh);
+    const data = octx.getImageData(0, 0, sw, sh).data;
+    let minX = sw, minY = sh, maxX = 0, maxY = 0;
+    let found = false;
+    for (let y = 0; y < sh; y++) {
+      for (let x = 0; x < sw; x++) {
+        const a = data[(y * sw + x) * 4 + 3];
+        if (a > 25) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+          found = true;
+        }
+      }
+    }
+    if (!found) return null;
+    return {
+      sx: (minX / sw) * img.width,
+      sy: (minY / sh) * img.height,
+      sw: Math.max(1, ((maxX - minX + 1) / sw) * img.width),
+      sh: Math.max(1, ((maxY - minY + 1) / sh) * img.height)
+    };
+  } catch (e) {
+    return null;
   }
 }
 
 function loadSprite() {
   activeImg = null;
+  imgTrimBox = null;
   if (state.type === 'ram') {
     const img = new Image();
     img.src = 'app/src/main/res/drawable-nodpi/ram.png';
     img.onload = () => {
       activeImg = img;
-      computeSpriteDimensions(img);
+      imgTrimBox = computeTrimBox(img);
     };
   } else if (state.type === 'custom' && state.customData) {
     const img = new Image();
     img.src = state.customData;
     img.onload = () => {
       activeImg = img;
-      computeSpriteDimensions(img);
+      imgTrimBox = computeTrimBox(img);
     };
+  }
+}
+
+function getSpriteDimensions() {
+  if ((state.type === 'ram' || state.type === 'custom') && activeImg) {
+    const srcW = imgTrimBox ? imgTrimBox.sw : activeImg.width;
+    const srcH = imgTrimBox ? imgTrimBox.sh : activeImg.height;
+    const ratio = srcW / srcH;
+    const h = Math.sqrt(TARGET_AREA / ratio);
+    const w = h * ratio;
+    return { w: Math.round(w), h: Math.round(h) };
   } else if (state.type === 'dvd') {
-    spriteW = 115;
-    spriteH = 54;
-  } else {
-    spriteW = 92;
-    spriteH = 92;
+    return { w: 112, h: 52 };
+  }
+  return { w: 88, h: 88 };
+}
+
+// Массив объектов ("Стая")
+let entities = [];
+let wallFlashes = []; // Неоновые вспышки на краях экрана
+let sparks = [];      // Искры при угловом джекпоте
+
+function syncEntities() {
+  const { w, h } = getSpriteDimensions();
+  while (entities.length < state.count) {
+    const dir = (Math.random() * Math.PI * 2);
+    const spd = 2.3;
+    entities.push({
+      x: Math.max(20, Math.min(W - w - 20, Math.random() * (W - w))),
+      y: Math.max(60, Math.min(H - h - 60, Math.random() * (H - h))),
+      vx: Math.cos(dir) * spd,
+      vy: Math.sin(dir) * spd,
+      angle: 0,
+      angVel: (Math.random() > 0.5 ? 1 : -1) * 0.008,
+      color: neonColors[entities.length % neonColors.length],
+      trail: []
+    });
+  }
+  if (entities.length > state.count) {
+    entities.length = state.count;
   }
 }
 
 function updateUI() {
+  countSlider.value = state.count;
+  countLabel.textContent = state.count === 1 ? '1 (соло)' : `${state.count} шт.`;
+
   shakeSlider.value = state.shakeSens;
   shakeLabel.textContent = state.shakeSens === 0 ? 'Выкл' : `${state.shakeSens}%`;
 
   vibSlider.value = state.vibPower;
   vibLabel.textContent = state.vibPower === 0 ? 'Выкл' : `${state.vibPower}%`;
+
+  marginSlider.value = state.borderMargin;
+  marginLabel.textContent = `${state.borderMargin} px`;
+
+  fxToggle.checked = state.fxEnabled;
+  infoToggle.checked = state.infoEnabled;
 
   if (state.customData) {
     customSlot.style.display = 'flex';
@@ -341,6 +458,7 @@ function updateUI() {
 }
 
 loadSprite();
+syncEntities();
 updateUI();
 
 document.querySelectorAll('.preset-btn').forEach(btn => {
@@ -354,47 +472,43 @@ document.querySelectorAll('.preset-btn').forEach(btn => {
   });
 });
 
-function downscaleCrisp(img, maxSide) {
-  let w = img.width;
-  let h = img.height;
-  if (Math.max(w, h) <= maxSide) {
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    c.getContext('2d').drawImage(img, 0, 0);
-    return c;
-  }
-  let cur = document.createElement('canvas');
-  cur.width = w;
-  cur.height = h;
-  cur.getContext('2d').drawImage(img, 0, 0);
+// Пошаговое сжатие без потери резкости
+function resizeImageHighQuality(img, maxSide) {
+  let curW = img.width;
+  let curH = img.height;
+  const scale = Math.min(1, maxSide / Math.max(curW, curH));
+  const targetW = Math.round(curW * scale);
+  const targetH = Math.round(curH * scale);
 
-  while (Math.max(w, h) * 0.5 >= maxSide) {
-    const nw = Math.round(w * 0.5);
-    const nh = Math.round(h * 0.5);
-    const step = document.createElement('canvas');
-    step.width = nw;
-    step.height = nh;
-    const sctx = step.getContext('2d');
-    sctx.imageSmoothingEnabled = true;
-    sctx.imageSmoothingQuality = 'high';
-    sctx.drawImage(cur, 0, 0, w, h, 0, 0, nw, nh);
-    cur = step;
-    w = nw;
-    h = nh;
+  let canvasStep = document.createElement('canvas');
+  canvasStep.width = curW;
+  canvasStep.height = curH;
+  let stepCtx = canvasStep.getContext('2d');
+  stepCtx.drawImage(img, 0, 0);
+
+  while (curW * 0.5 > targetW) {
+    const nextW = Math.round(curW * 0.5);
+    const nextH = Math.round(curH * 0.5);
+    const nextCanvas = document.createElement('canvas');
+    nextCanvas.width = nextW;
+    nextCanvas.height = nextH;
+    const nCtx = nextCanvas.getContext('2d');
+    nCtx.imageSmoothingEnabled = true;
+    nCtx.imageSmoothingQuality = 'high';
+    nCtx.drawImage(canvasStep, 0, 0, curW, curH, 0, 0, nextW, nextH);
+    canvasStep = nextCanvas;
+    curW = nextW;
+    curH = nextH;
   }
 
-  const scale = maxSide / Math.max(w, h);
-  const fw = Math.round(w * scale);
-  const fh = Math.round(h * scale);
   const finalCanvas = document.createElement('canvas');
-  finalCanvas.width = fw;
-  finalCanvas.height = fh;
-  const fctx = finalCanvas.getContext('2d');
-  fctx.imageSmoothingEnabled = true;
-  fctx.imageSmoothingQuality = 'high';
-  fctx.drawImage(cur, 0, 0, w, h, 0, 0, fw, fh);
-  return finalCanvas;
+  finalCanvas.width = targetW;
+  finalCanvas.height = targetH;
+  const fCtx = finalCanvas.getContext('2d');
+  fCtx.imageSmoothingEnabled = true;
+  fCtx.imageSmoothingQuality = 'high';
+  fCtx.drawImage(canvasStep, 0, 0, curW, curH, 0, 0, targetW, targetH);
+  return finalCanvas.toDataURL('image/png');
 }
 
 fileInput.addEventListener('change', (e) => {
@@ -404,8 +518,7 @@ fileInput.addEventListener('change', (e) => {
   reader.onload = (ev) => {
     const tempImg = new Image();
     tempImg.onload = () => {
-      const crispCanvas = downscaleCrisp(tempImg, 540);
-      state.customData = crispCanvas.toDataURL('image/png');
+      state.customData = resizeImageHighQuality(tempImg, 480);
       state.type = 'custom';
       try {
         localStorage.setItem('aod_custom', state.customData);
@@ -417,6 +530,13 @@ fileInput.addEventListener('change', (e) => {
     tempImg.src = ev.target.result;
   };
   reader.readAsDataURL(file);
+});
+
+countSlider.addEventListener('input', () => {
+  state.count = parseInt(countSlider.value, 10);
+  localStorage.setItem('aod_count', state.count);
+  syncEntities();
+  updateUI();
 });
 
 shakeSlider.addEventListener('input', () => {
@@ -432,23 +552,53 @@ vibSlider.addEventListener('input', () => {
   triggerVibrate(1.0);
 });
 
-function triggerVibrate(intensityScale = 1.0) {
+marginSlider.addEventListener('input', () => {
+  state.borderMargin = parseInt(marginSlider.value, 10);
+  localStorage.setItem('aod_margin', state.borderMargin);
+  updateUI();
+});
+
+fxToggle.addEventListener('change', () => {
+  state.fxEnabled = fxToggle.checked;
+  localStorage.setItem('aod_fx', state.fxEnabled ? '1' : '0');
+});
+
+infoToggle.addEventListener('change', () => {
+  state.infoEnabled = infoToggle.checked;
+  localStorage.setItem('aod_info', state.infoEnabled ? '1' : '0');
+});
+
+function triggerVibrate(intensityScale = 1.0, isJackpot = false) {
   if (state.vibPower > 0 && navigator.vibrate) {
     const baseMs = 6 + (state.vibPower / 100) * 48;
     const duration = Math.round(Math.min(75, Math.max(5, baseMs * intensityScale)));
-    navigator.vibrate(duration);
+    if (isJackpot) {
+      navigator.vibrate([duration, 45, Math.round(duration * 1.4)]);
+    } else {
+      navigator.vibrate(duration);
+    }
   }
 }
 
-// Физика инерции "тяжелого шарика в коробке"
-const BASE_SPEED = 2.3;
-const MAX_SPEED = 26.0;
-const RESTITUTION = 0.85;
+// Батарея (если поддерживается браузером)
+let batteryLevel = null;
+let batteryCharging = false;
+if (navigator.getBattery) {
+  navigator.getBattery().then(bat => {
+    const updateBat = () => {
+      batteryLevel = Math.round(bat.level * 100);
+      batteryCharging = bat.charging;
+    };
+    updateBat();
+    bat.addEventListener('levelchange', updateBat);
+    bat.addEventListener('chargingchange', updateBat);
+  }).catch(() => {});
+}
 
-let x = W / 2 - 50, y = H / 2 - 50;
-let vx = 1.6, vy = 1.6;
-let angle = 0;
-let angularVelocity = 0.008;
+// Физика инерции "шарика в коробке"
+const BASE_SPEED = 2.3;
+const MAX_SPEED = 22.0;
+const RESTITUTION = 0.85;
 
 let lastMinute = -1;
 let clockOffsetX = 0;
@@ -464,7 +614,7 @@ function updateClockShift(currentMinute) {
 
 let lastMotionTime = 0;
 window.addEventListener('devicemotion', (e) => {
-  if (state.shakeSens === 0 || isDragging) return;
+  if (state.shakeSens === 0 || settingsPanel.classList.contains('open')) return;
   const acc = e.acceleration;
   if (!acc || acc.x === null || acc.y === null) return;
 
@@ -472,77 +622,27 @@ window.addEventListener('devicemotion', (e) => {
   const dt = lastMotionTime ? Math.min((now - lastMotionTime) / 1000, 0.05) : 0.016;
   lastMotionTime = now;
 
-  const mag = Math.hypot(acc.x, acc.y);
-  const deadzone = 2.4 - (state.shakeSens / 100) * 1.1;
-  if (mag < deadzone) return;
+  const ax = Math.abs(acc.x) > 1.3 ? acc.x : 0;
+  const ay = Math.abs(acc.y) > 1.3 ? acc.y : 0;
+  if (ax === 0 && ay === 0) return;
 
-  const excess = mag - deadzone;
-  const nx = acc.x / mag;
-  const ny = acc.y / mag;
-  const gain = (state.shakeSens / 100) * 38.0;
-
-  // Инерция тяжелого шарика: при рывке коробки вправо шарик по инерции летит влево
-  const dvx = -nx * excess * gain * dt;
-  const dvy = ny * excess * gain * dt;
-
-  vx += dvx;
-  vy += dvy;
-
-  const speed = Math.hypot(vx, vy);
-  if (speed > MAX_SPEED) {
-    vx = (vx / speed) * MAX_SPEED;
-    vy = (vy / speed) * MAX_SPEED;
+  const gain = (state.shakeSens / 50) * 58.0;
+  for (let i = 0; i < entities.length; i++) {
+    const ent = entities[i];
+    if (ent === draggedEntity) continue;
+    // Тяжелый шарик по инерции летит противоположно ускорению телефона
+    ent.vx += (-ax) * gain * dt;
+    ent.vy += (ay) * gain * dt;
   }
 });
 
-// Интерактив: захват и бросок пальцем
-let isDragging = false;
-let dragOffsetX = 0;
-let dragOffsetY = 0;
-let dragHistory = [];
+// Интерактив: бросок персонажа + магнит пальца
+let hideTimer = null;
+let draggedEntity = null;
+let magnetPos = null;
 let touchStartTime = 0;
 let touchMoved = false;
-
-function getTouchPos(e) {
-  const t = e.touches[0] || e.changedTouches[0];
-  return { x: t.clientX, y: t.clientY };
-}
-
-canvas.addEventListener('touchstart', (e) => {
-  if (settingsPanel.classList.contains('open')) return;
-  const pos = getTouchPos(e);
-  touchStartTime = performance.now();
-  touchMoved = false;
-
-  const cx = x + spriteW / 2;
-  const cy = y + spriteH / 2;
-  const hitRadius = Math.max(spriteW, spriteH) * 0.72 + 24;
-
-  if (Math.hypot(pos.x - cx, pos.y - cy) <= hitRadius) {
-    isDragging = true;
-    dragOffsetX = pos.x - x;
-    dragOffsetY = pos.y - y;
-    vx = 0;
-    vy = 0;
-    angularVelocity = 0;
-    dragHistory = [{ x: pos.x, y: pos.y, t: touchStartTime }];
-  }
-}, { passive: true });
-
-canvas.addEventListener('touchmove', (e) => {
-  if (!isDragging) return;
-  touchMoved = true;
-  const pos = getTouchPos(e);
-  const now = performance.now();
-
-  x = Math.max(0, Math.min(W - spriteW, pos.x - dragOffsetX));
-  y = Math.max(0, Math.min(H - spriteH, pos.y - dragOffsetY));
-
-  dragHistory.push({ x: pos.x, y: pos.y, t: now });
-  if (dragHistory.length > 5) dragHistory.shift();
-}, { passive: true });
-
-let hideTimer = null;
+let pointerHistory = [];
 
 function enterFullScreen() {
   if (settingsPanel.classList.contains('open')) return;
@@ -552,67 +652,135 @@ function enterFullScreen() {
   }
 }
 
-function exitFullScreenSafely() {
-  clearTimeout(hideTimer);
-  gearBtn.classList.remove('visible');
+function exitFullScreenSafe() {
   if (document.fullscreenElement && document.exitFullscreen) {
     document.exitFullscreen().catch(() => {});
   }
 }
 
-// Автоматический выход из fullscreen при сворачивании приложения (кнопка Домой / переключение окон)
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    exitFullScreenSafely();
-  }
+  if (document.hidden) exitFullScreenSafe();
 });
+window.addEventListener('pagehide', exitFullScreenSafe);
+window.addEventListener('blur', exitFullScreenSafe);
 
-window.addEventListener('pagehide', exitFullScreenSafely);
-window.addEventListener('blur', () => {
-  if (!settingsPanel.classList.contains('open')) {
-    exitFullScreenSafely();
+canvas.addEventListener('touchstart', (e) => {
+  if (settingsPanel.classList.contains('open')) return;
+  if (e.touches.length === 0) return;
+
+  const t = e.touches[0];
+  const tx = t.clientX;
+  const ty = t.clientY;
+  touchStartTime = performance.now();
+  touchMoved = false;
+  draggedEntity = null;
+  magnetPos = null;
+
+  const { w, h } = getSpriteDimensions();
+  const pad = 28;
+
+  // Проверяем, схватил ли палец кого-то из персонажей
+  for (let i = entities.length - 1; i >= 0; i--) {
+    const ent = entities[i];
+    if (tx >= ent.x - pad && tx <= ent.x + w + pad &&
+        ty >= ent.y - pad && ty <= ent.y + h + pad) {
+      draggedEntity = ent;
+      ent.vx = 0;
+      ent.vy = 0;
+      pointerHistory = [{ x: tx, y: ty, t: touchStartTime }];
+      break;
+    }
   }
-});
+
+  // Если ткнули в пустое место — включаем режим магнита при удержании
+  if (!draggedEntity) {
+    magnetPos = { x: tx, y: ty };
+  }
+}, { passive: true });
+
+canvas.addEventListener('touchmove', (e) => {
+  if (e.touches.length === 0) return;
+  const t = e.touches[0];
+  const tx = t.clientX;
+  const ty = t.clientY;
+
+  if (draggedEntity) {
+    touchMoved = true;
+    const { w, h } = getSpriteDimensions();
+    const m = state.borderMargin;
+    draggedEntity.x = Math.max(m, Math.min(W - w - m, tx - w / 2));
+    draggedEntity.y = Math.max(m, Math.min(H - h - m, ty - h / 2));
+
+    const now = performance.now();
+    pointerHistory.push({ x: tx, y: ty, t: now });
+    while (pointerHistory.length > 2 && now - pointerHistory[0].t > 85) {
+      pointerHistory.shift();
+    }
+  } else if (magnetPos) {
+    if (Math.hypot(tx - magnetPos.x, ty - magnetPos.y) > 12) {
+      touchMoved = true;
+    }
+    magnetPos.x = tx;
+    magnetPos.y = ty;
+  }
+}, { passive: true });
 
 canvas.addEventListener('touchend', () => {
   if (settingsPanel.classList.contains('open')) return;
 
-  if (isDragging) {
-    isDragging = false;
-    if (dragHistory.length >= 2) {
-      const first = dragHistory[0];
-      const last = dragHistory[dragHistory.length - 1];
-      const dt = Math.max(16, last.t - first.t);
-      const throwVx = ((last.x - first.x) / dt) * 18;
-      const throwVy = ((last.y - first.y) / dt) * 18;
-      const throwSpeed = Math.hypot(throwVx, throwVy);
+  if (draggedEntity) {
+    const now = performance.now();
+    if (pointerHistory.length >= 2) {
+      const first = pointerHistory[0];
+      const last = pointerHistory[pointerHistory.length - 1];
+      const dt = Math.max(12, now - first.t);
+      const throwVx = ((last.x - first.x) / dt) * 16.67;
+      const throwVy = ((last.y - first.y) / dt) * 16.67;
 
-      if (throwSpeed > 2.5) {
-        const clamped = Math.min(MAX_SPEED, throwSpeed);
-        vx = (throwVx / throwSpeed) * clamped;
-        vy = (throwVy / throwSpeed) * clamped;
-        angularVelocity = (vx * 0.006);
+      if (Math.hypot(throwVx, throwVy) > 1.8) {
+        draggedEntity.vx = throwVx;
+        draggedEntity.vy = throwVy;
+        draggedEntity.angVel = (throwVx * 0.012);
       } else {
-        const ang = Math.random() * Math.PI * 2;
-        vx = Math.cos(ang) * BASE_SPEED;
-        vy = Math.sin(ang) * BASE_SPEED;
+        const a = Math.random() * Math.PI * 2;
+        draggedEntity.vx = Math.cos(a) * BASE_SPEED;
+        draggedEntity.vy = Math.sin(a) * BASE_SPEED;
       }
     }
-    if (touchMoved) return;
+    draggedEntity = null;
+    pointerHistory = [];
+    magnetPos = null;
+    return;
   }
 
-  if (document.fullscreenElement) {
-    document.exitFullscreen().catch(() => {});
-    gearBtn.classList.add('visible');
-    clearTimeout(hideTimer);
-    hideTimer = setTimeout(enterFullScreen, 4000);
-  } else {
-    if (!gearBtn.classList.contains('visible')) {
+  // При отпускании магнита персонажи получают легкий импульс разлета
+  if (magnetPos && touchMoved) {
+    for (const ent of entities) {
+      const dx = (ent.x + 40) - magnetPos.x;
+      const dy = (ent.y + 40) - magnetPos.y;
+      const dist = Math.max(20, Math.hypot(dx, dy));
+      ent.vx += (dx / dist) * 4.5;
+      ent.vy += (dy / dist) * 4.5;
+    }
+  }
+  magnetPos = null;
+
+  // Короткий тап по пустому экрану — переключение полноэкранного режима и шестеренки
+  const tapDuration = performance.now() - touchStartTime;
+  if (!touchMoved && tapDuration < 320) {
+    if (document.fullscreenElement) {
+      exitFullScreenSafe();
       gearBtn.classList.add('visible');
       clearTimeout(hideTimer);
       hideTimer = setTimeout(enterFullScreen, 4000);
     } else {
-      enterFullScreen();
+      if (!gearBtn.classList.contains('visible')) {
+        gearBtn.classList.add('visible');
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(enterFullScreen, 4000);
+      } else {
+        enterFullScreen();
+      }
     }
   }
 });
@@ -628,6 +796,37 @@ document.getElementById('closeSettings').addEventListener('click', () => {
   enterFullScreen();
 });
 
+// Эффекты ударов
+function addWallFlash(side, pos, color, intensity) {
+  if (!state.fxEnabled) return;
+  wallFlashes.push({
+    side,
+    pos,
+    color,
+    alpha: Math.min(1, 0.35 + intensity * 0.65),
+    size: Math.min(180, 75 + intensity * 90)
+  });
+}
+
+function spawnJackpotSparks(cx, cy, color) {
+  if (!state.fxEnabled) return;
+  for (let i = 0; i < 22; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 2 + Math.random() * 6.5;
+    sparks.push({
+      x: cx,
+      y: cy,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd,
+      life: 1.0,
+      color: i % 2 === 0 ? color : '#ffffff'
+    });
+  }
+}
+
+const ruMonths = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+const ruDays = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+
 function drawClock() {
   const now = new Date();
   const min = now.getMinutes();
@@ -635,23 +834,183 @@ function drawClock() {
 
   const hh = String(now.getHours()).padStart(2, '0');
   const mm = String(min).padStart(2, '0');
-  ctx.fillStyle = 'rgba(210, 210, 210, 0.45)';
-  ctx.font = '300 60px sans-serif';
+  const cx = (W / 2) + clockOffsetX;
+  const cy = (H * 0.21) + clockOffsetY;
+
+  ctx.fillStyle = 'rgba(215, 215, 215, 0.46)';
+  ctx.font = '300 62px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`${hh}:${mm}`, (W / 2) + clockOffsetX, (H * 0.22) + clockOffsetY);
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(`${hh}:${mm}`, cx, cy);
+
+  if (state.infoEnabled) {
+    const dayStr = `${ruDays[now.getDay()]}, ${now.getDate()} ${ruMonths[now.getMonth()]}`;
+    const batStr = batteryLevel !== null ? `  •  ${batteryCharging ? '⚡' : ''}${batteryLevel}%` : '';
+    ctx.fillStyle = 'rgba(180, 180, 180, 0.34)';
+    ctx.font = '400 14px sans-serif';
+    ctx.fillText(dayStr + batStr, cx, cy + 26);
+  }
 }
 
-function onWallHit(impactSpeed, wallNormalX, wallNormalY) {
-  const speedRatio = Math.min(2.2, Math.max(0.6, impactSpeed / 6.0));
-  const tangentVel = vx * (-wallNormalY) + vy * wallNormalX;
-  const spinBoost = (0.015 + Math.random() * 0.012) * speedRatio;
-  const spinDir = Math.abs(tangentVel) > 0.5 ? Math.sign(tangentVel) : (angularVelocity >= 0 ? -1 : 1);
-  angularVelocity = spinDir * spinBoost;
+function handleWallHit(ent, side, impactSpeed, rw, rh) {
+  const intensity = Math.min(1.6, Math.max(0.25, impactSpeed / 10));
+  const spinDir = ent.angVel >= 0 ? -1 : 1;
+  ent.angVel = spinDir * (0.015 + Math.min(0.14, impactSpeed * 0.011));
 
   if (state.type === 'dvd') {
-    dvdColor = dvdColors[Math.floor(Math.random() * dvdColors.length)];
+    ent.color = neonColors[Math.floor(Math.random() * neonColors.length)];
   }
-  triggerVibrate(speedRatio);
+
+  const m = state.borderMargin;
+  const nearLeft = ent.x <= m + 16;
+  const nearRight = ent.x + rw >= W - m - 16;
+  const nearTop = ent.y <= m + 16;
+  const nearBottom = ent.y + rh >= H - m - 16;
+  const isCorner = (nearLeft || nearRight) && (nearTop || nearBottom);
+
+  const flashPos = (side === 'left' || side === 'right') ? (ent.y + rh / 2) : (ent.x + rw / 2);
+  addWallFlash(side, flashPos, ent.color, intensity);
+
+  if (isCorner) {
+    spawnJackpotSparks(ent.x + rw / 2, ent.y + rh / 2, ent.color);
+    triggerVibrate(intensity, true);
+  } else {
+    triggerVibrate(intensity, false);
+  }
+}
+
+// Упругие столкновения персонажей друг с другом в режиме "Стая"
+function resolveEntityCollisions(rw, rh) {
+  if (entities.length < 2) return;
+  const radius = Math.min(rw, rh) * 0.44;
+  const minDist = radius * 2;
+
+  for (let i = 0; i < entities.length; i++) {
+    for (let j = i + 1; j < entities.length; j++) {
+      const a = entities[i];
+      const b = entities[j];
+      const ax = a.x + rw / 2;
+      const ay = a.y + rh / 2;
+      const bx = b.x + rw / 2;
+      const by = b.y + rh / 2;
+      const dx = bx - ax;
+      const dy = by - ay;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > 0.001 && dist < minDist) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const overlap = (minDist - dist) * 0.5;
+
+        if (a !== draggedEntity) { a.x -= nx * overlap; a.y -= ny * overlap; }
+        if (b !== draggedEntity) { b.x += nx * overlap; b.y += ny * overlap; }
+
+        const rvx = b.vx - a.vx;
+        const rvy = b.vy - a.vy;
+        const velAlongNormal = rvx * nx + rvy * ny;
+
+        if (velAlongNormal < 0) {
+          const imp = -1.9 * velAlongNormal * 0.5;
+          if (a !== draggedEntity) { a.vx -= imp * nx; a.vy -= imp * ny; }
+          if (b !== draggedEntity) { b.vx += imp * nx; b.vy += imp * ny; }
+          if (Math.abs(velAlongNormal) > 3.5) {
+            triggerVibrate(0.35, false);
+          }
+        }
+      }
+    }
+  }
+}
+
+function drawWallFlashes() {
+  for (let i = wallFlashes.length - 1; i >= 0; i--) {
+    const f = wallFlashes[i];
+    f.alpha -= 0.045;
+    if (f.alpha <= 0) {
+      wallFlashes.splice(i, 1);
+      continue;
+    }
+
+    ctx.save();
+    ctx.globalAlpha = f.alpha;
+    let grad;
+    if (f.side === 'left') {
+      grad = ctx.createRadialGradient(0, f.pos, 2, 0, f.pos, f.size);
+      grad.addColorStop(0, f.color);
+      grad.addColorStop(1, 'transparent');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, f.pos - f.size, 14, f.size * 2);
+    } else if (f.side === 'right') {
+      grad = ctx.createRadialGradient(W, f.pos, 2, W, f.pos, f.size);
+      grad.addColorStop(0, f.color);
+      grad.addColorStop(1, 'transparent');
+      ctx.fillStyle = grad;
+      ctx.fillRect(W - 14, f.pos - f.size, 14, f.size * 2);
+    } else if (f.side === 'top') {
+      grad = ctx.createRadialGradient(f.pos, 0, 2, f.pos, 0, f.size);
+      grad.addColorStop(0, f.color);
+      grad.addColorStop(1, 'transparent');
+      ctx.fillStyle = grad;
+      ctx.fillRect(f.pos - f.size, 0, f.size * 2, 14);
+    } else if (f.side === 'bottom') {
+      grad = ctx.createRadialGradient(f.pos, H, 2, f.pos, H, f.size);
+      grad.addColorStop(0, f.color);
+      grad.addColorStop(1, 'transparent');
+      ctx.fillStyle = grad;
+      ctx.fillRect(f.pos - f.size, H - 14, f.size * 2, 14);
+    }
+    ctx.restore();
+  }
+}
+
+function drawSparks() {
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const s = sparks[i];
+    s.x += s.vx;
+    s.y += s.vy;
+    s.vx *= 0.95;
+    s.vy *= 0.95;
+    s.life -= 0.032;
+    if (s.life <= 0) {
+      sparks.splice(i, 1);
+      continue;
+    }
+    ctx.save();
+    ctx.globalAlpha = s.life;
+    ctx.fillStyle = s.color;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawEntitySprite(ent, rw, rh) {
+  if ((state.type === 'ram' || state.type === 'custom') && activeImg) {
+    if (imgTrimBox) {
+      ctx.drawImage(
+        activeImg,
+        imgTrimBox.sx, imgTrimBox.sy, imgTrimBox.sw, imgTrimBox.sh,
+        -rw / 2, -rh / 2, rw, rh
+      );
+    } else {
+      ctx.drawImage(activeImg, -rw / 2, -rh / 2, rw, rh);
+    }
+  } else if (state.type === 'dvd') {
+    ctx.fillStyle = ent.color;
+    ctx.font = 'italic 900 36px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('DVD', 0, -4);
+    ctx.beginPath();
+    ctx.ellipse(0, 17, 45, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.font = '76px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(state.type === 'emoji' ? state.val : '🐏', 0, 4);
+  }
 }
 
 function loop() {
@@ -660,74 +1019,125 @@ function loop() {
 
   drawClock();
 
-  if (!isDragging) {
-    const speed = Math.hypot(vx, vy);
-    if (speed > MAX_SPEED) {
-      vx = (vx / speed) * MAX_SPEED;
-      vy = (vy / speed) * MAX_SPEED;
-    } else if (speed > BASE_SPEED) {
-      vx *= 0.985;
-      vy *= 0.985;
-    } else if (speed < BASE_SPEED && speed > 0.001) {
-      vx = (vx / speed) * BASE_SPEED;
-      vy = (vy / speed) * BASE_SPEED;
+  const { w: rw, h: rh } = getSpriteDimensions();
+  const m = state.borderMargin;
+
+  // Учет поворота картинки при расчете точных границ (чтобы углы не залезали за край экрана)
+  for (let i = 0; i < entities.length; i++) {
+    const ent = entities[i];
+
+    // Притяжение к магниту пальца
+    if (magnetPos && ent !== draggedEntity) {
+      const dx = magnetPos.x - (ent.x + rw / 2);
+      const dy = magnetPos.y - (ent.y + rh / 2);
+      const dist = Math.max(30, Math.hypot(dx, dy));
+      ent.vx += (dx / dist) * 0.45;
+      ent.vy += (dy / dist) * 0.45;
     }
 
-    angle += angularVelocity;
-    if (Math.abs(angularVelocity) > 0.006) {
-      angularVelocity *= 0.992;
+    const speed = Math.hypot(ent.vx, ent.vy);
+    if (ent !== draggedEntity) {
+      if (speed > MAX_SPEED) {
+        ent.vx = (ent.vx / speed) * MAX_SPEED;
+        ent.vy = (ent.vy / speed) * MAX_SPEED;
+      } else if (speed > BASE_SPEED) {
+        ent.vx *= 0.985;
+        ent.vy *= 0.985;
+      } else if (speed < BASE_SPEED && speed > 0.001) {
+        ent.vx = (ent.vx / speed) * BASE_SPEED;
+        ent.vy = (ent.vy / speed) * BASE_SPEED;
+      }
     }
 
-    x += vx;
-    y += vy;
-
-    if (x <= 0) {
-      const impact = Math.abs(vx);
-      x = 0;
-      vx = Math.max(BASE_SPEED * 0.7, impact * RESTITUTION);
-      onWallHit(impact, 1, 0);
-    } else if (x + spriteW >= W) {
-      const impact = Math.abs(vx);
-      x = W - spriteW;
-      vx = -Math.max(BASE_SPEED * 0.7, impact * RESTITUTION);
-      onWallHit(impact, -1, 0);
+    ent.angle += ent.angVel;
+    if (Math.abs(ent.angVel) > 0.006) {
+      ent.angVel *= 0.99;
     }
 
-    if (y <= 0) {
-      const impact = Math.abs(vy);
-      y = 0;
-      vy = Math.max(BASE_SPEED * 0.7, impact * RESTITUTION);
-      onWallHit(impact, 0, 1);
-    } else if (y + spriteH >= H) {
-      const impact = Math.abs(vy);
-      y = H - spriteH;
-      vy = -Math.max(BASE_SPEED * 0.7, impact * RESTITUTION);
-      onWallHit(impact, 0, -1);
+    // Вычисляем реальный габаритный прямоугольник с учетом текущего угла поворота
+    const cosA = Math.abs(Math.cos(ent.angle));
+    const sinA = Math.abs(Math.sin(ent.angle));
+    const rotW = rw * cosA + rh * sinA;
+    const rotH = rw * sinA + rh * cosA;
+    const padX = (rotW - rw) * 0.5;
+    const padY = (rotH - rh) * 0.5;
+
+    const minX = m + padX;
+    const maxX = Math.max(minX, W - rw - m - padX);
+    const minY = m + padY;
+    const maxY = Math.max(minY, H - rh - m - padY);
+
+    if (ent !== draggedEntity) {
+      ent.x += ent.vx;
+      ent.y += ent.vy;
+
+      if (ent.x <= minX) {
+        const hitSpd = Math.abs(ent.vx);
+        ent.x = minX;
+        ent.vx = hitSpd * RESTITUTION;
+        handleWallHit(ent, 'left', hitSpd, rw, rh);
+      } else if (ent.x >= maxX) {
+        const hitSpd = Math.abs(ent.vx);
+        ent.x = maxX;
+        ent.vx = -hitSpd * RESTITUTION;
+        handleWallHit(ent, 'right', hitSpd, rw, rh);
+      }
+
+      if (ent.y <= minY) {
+        const hitSpd = Math.abs(ent.vy);
+        ent.y = minY;
+        ent.vy = hitSpd * RESTITUTION;
+        handleWallHit(ent, 'top', hitSpd, rw, rh);
+      } else if (ent.y >= maxY) {
+        const hitSpd = Math.abs(ent.vy);
+        ent.y = maxY;
+        ent.vy = -hitSpd * RESTITUTION;
+        handleWallHit(ent, 'bottom', hitSpd, rw, rh);
+      }
+    } else {
+      ent.x = Math.max(minX, Math.min(maxX, ent.x));
+      ent.y = Math.max(minY, Math.min(maxY, ent.y));
+    }
+
+    // Обновление шлейфа при высокой скорости
+    if (state.fxEnabled && speed > 4.2) {
+      ent.trail.push({ x: ent.x + rw / 2, y: ent.y + rh / 2, angle: ent.angle, alpha: 0.28 });
+      if (ent.trail.length > 6) ent.trail.shift();
+    } else if (ent.trail.length > 0) {
+      ent.trail.shift();
     }
   }
 
-  ctx.save();
-  ctx.translate(x + spriteW / 2, y + spriteH / 2);
-  ctx.rotate(angle);
+  resolveEntityCollisions(rw, rh);
 
-  if ((state.type === 'ram' || state.type === 'custom') && activeImg) {
-    ctx.drawImage(activeImg, -spriteW / 2, -spriteH / 2, spriteW, spriteH);
-  } else if (state.type === 'dvd') {
-    ctx.fillStyle = dvdColor;
-    ctx.font = 'italic 900 38px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('DVD', 0, -4);
-    ctx.beginPath();
-    ctx.ellipse(0, 18, 46, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
-  } else {
-    ctx.font = '82px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(state.type === 'emoji' ? state.val : '🐏', 0, 4);
+  // Отрисовка шлейфа и персонажей
+  for (let i = 0; i < entities.length; i++) {
+    const ent = entities[i];
+
+    if (state.fxEnabled && ent.trail.length > 0) {
+      for (let t = 0; t < ent.trail.length; t++) {
+        const tr = ent.trail[t];
+        const ratio = (t + 1) / ent.trail.length;
+        ctx.save();
+        ctx.globalAlpha = tr.alpha * ratio * 0.6;
+        ctx.translate(tr.x, tr.y);
+        ctx.rotate(tr.angle);
+        drawEntitySprite(ent, rw, rh);
+        ctx.restore();
+      }
+    }
+
+    ctx.save();
+    ctx.translate(ent.x + rw / 2, ent.y + rh / 2);
+    ctx.rotate(ent.angle);
+    drawEntitySprite(ent, rw, rh);
+    ctx.restore();
   }
-  ctx.restore();
+
+  if (state.fxEnabled) {
+    drawWallFlashes();
+    drawSparks();
+  }
 
   requestAnimationFrame(loop);
 }
