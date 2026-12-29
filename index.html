@@ -450,8 +450,11 @@
     renderSettingsUI();
   }
 
+  // === POINTER / DRAG / MAGNET / DOUBLE-TAP INTERACTION ===
   let draggedObj = null;
   let dragLastX = 0, dragLastY = 0, dragVX = 0, dragVY = 0;
+  let magnetPoint = null;
+  let magnetPulse = 0;
   let lastTapTime = 0, hudTimer = null;
 
   function showHudTemporarily() {
@@ -487,34 +490,70 @@
         return;
       }
     }
+
+    // Pressed on empty space -> activate finger magnet
+    magnetPoint = { x: px, y: py };
   });
 
   window.addEventListener('pointermove', (e) => {
-    if (!draggedObj) return;
-    dragVX = e.clientX - dragLastX;
-    dragVY = e.clientY - dragLastY;
-    draggedObj.x = e.clientX;
-    draggedObj.y = e.clientY;
-    dragLastX = e.clientX;
-    dragLastY = e.clientY;
+    if (draggedObj) {
+      dragVX = e.clientX - dragLastX;
+      dragVY = e.clientY - dragLastY;
+      draggedObj.x = e.clientX;
+      draggedObj.y = e.clientY;
+      dragLastX = e.clientX;
+      dragLastY = e.clientY;
+      return;
+    }
+    if (magnetPoint) {
+      magnetPoint.x = e.clientX;
+      magnetPoint.y = e.clientY;
+    }
   });
 
   window.addEventListener('pointerup', () => {
-    if (!draggedObj) return;
-    const throwSpeed = Math.hypot(dragVX, dragVY);
-    if (throwSpeed > 1.5) {
-      draggedObj.vx = Math.max(-24, Math.min(24, dragVX * 0.85));
-      draggedObj.vy = Math.max(-24, Math.min(24, dragVY * 0.85));
-      draggedObj.vAngle = (Math.random() - 0.5) * 0.16;
-      if (Math.hypot(draggedObj.vx, draggedObj.vy) > BOOST_THRESHOLD) {
-        draggedObj.boostColor = pickUniqueRainbowColor(draggedObj);
+    if (draggedObj) {
+      const throwSpeed = Math.hypot(dragVX, dragVY);
+      if (throwSpeed > 1.5) {
+        draggedObj.vx = Math.max(-24, Math.min(24, dragVX * 0.85));
+        draggedObj.vy = Math.max(-24, Math.min(24, dragVY * 0.85));
+        draggedObj.vAngle = (Math.random() - 0.5) * 0.16;
+        if (Math.hypot(draggedObj.vx, draggedObj.vy) > BOOST_THRESHOLD) {
+          draggedObj.boostColor = pickUniqueRainbowColor(draggedObj);
+        }
+      } else {
+        const a = Math.random() * Math.PI * 2;
+        draggedObj.vx = Math.cos(a) * BASE_SPEED;
+        draggedObj.vy = Math.sin(a) * BASE_SPEED;
       }
-    } else {
-      const a = Math.random() * Math.PI * 2;
-      draggedObj.vx = Math.cos(a) * BASE_SPEED;
-      draggedObj.vy = Math.sin(a) * BASE_SPEED;
+      draggedObj = null;
     }
+
+    // Release finger magnet -> scatter objects outward with rainbow boost
+    if (magnetPoint) {
+      const all = [...entities];
+      if (state.showClock && state.clockMode === 'dynamic') all.push(clockObj);
+      all.forEach(obj => {
+        const dx = obj.x - magnetPoint.x;
+        const dy = obj.y - magnetPoint.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 260) {
+          const a = dist > 1 ? Math.atan2(dy, dx) : Math.random() * Math.PI * 2;
+          const burst = 9 + Math.random() * 6;
+          obj.vx = Math.cos(a) * burst;
+          obj.vy = Math.sin(a) * burst;
+          obj.vAngle = (Math.random() - 0.5) * 0.18;
+          obj.boostColor = pickUniqueRainbowColor(obj);
+        }
+      });
+      triggerVibrate(20);
+      magnetPoint = null;
+    }
+  });
+
+  window.addEventListener('pointercancel', () => {
     draggedObj = null;
+    magnetPoint = null;
   });
 
   let lastShake = 0;
@@ -551,19 +590,35 @@
 
     activeList.forEach(obj => {
       if (obj === draggedObj) return;
+
+      // Apply finger magnet attraction
+      if (magnetPoint) {
+        const dx = magnetPoint.x - obj.x;
+        const dy = magnetPoint.y - obj.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 18) {
+          obj.vx += (dx / dist) * 0.65;
+          obj.vy += (dy / dist) * 0.65;
+          obj.vx *= 0.92;
+          obj.vy *= 0.92;
+        }
+      }
+
       obj.x += obj.vx;
       obj.y += obj.vy;
       obj.angle += obj.vAngle;
 
       const spd = Math.hypot(obj.vx, obj.vy);
-      if (spd > BASE_SPEED) {
-        const nextSpd = Math.max(BASE_SPEED, spd * 0.986);
-        obj.vx = (obj.vx / spd) * nextSpd;
-        obj.vy = (obj.vy / spd) * nextSpd;
-        if (nextSpd <= BOOST_THRESHOLD) obj.boostColor = null;
-      } else if (spd < BASE_SPEED && spd > 0.01) {
-        obj.vx = (obj.vx / spd) * BASE_SPEED;
-        obj.vy = (obj.vy / spd) * BASE_SPEED;
+      if (!magnetPoint) {
+        if (spd > BASE_SPEED) {
+          const nextSpd = Math.max(BASE_SPEED, spd * 0.986);
+          obj.vx = (obj.vx / spd) * nextSpd;
+          obj.vy = (obj.vy / spd) * nextSpd;
+          if (nextSpd <= BOOST_THRESHOLD) obj.boostColor = null;
+        } else if (spd < BASE_SPEED && spd > 0.01) {
+          obj.vx = (obj.vx / spd) * BASE_SPEED;
+          obj.vy = (obj.vy / spd) * BASE_SPEED;
+        }
       }
 
       if (Math.abs(obj.vAngle) > 0.018) obj.vAngle *= 0.985;
@@ -689,6 +744,27 @@
       ctx.restore();
       f.alpha -= 0.055;
       if (f.alpha <= 0) edgeFlashes.splice(i, 1);
+    }
+
+    // Draw subtle pulsing magnet field when finger is held on empty space
+    if (magnetPoint && state.fxOn) {
+      magnetPulse += 0.08;
+      const r = 34 + Math.sin(magnetPulse) * 8;
+      ctx.save();
+      const mGrad = ctx.createRadialGradient(magnetPoint.x, magnetPoint.y, 2, magnetPoint.x, magnetPoint.y, r * 1.8);
+      mGrad.addColorStop(0, 'rgba(0, 229, 255, 0.35)');
+      mGrad.addColorStop(1, 'transparent');
+      ctx.fillStyle = mGrad;
+      ctx.beginPath();
+      ctx.arc(magnetPoint.x, magnetPoint.y, r * 1.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(magnetPoint.x, magnetPoint.y, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
 
     if (state.showClock && state.clockMode === 'static') {
