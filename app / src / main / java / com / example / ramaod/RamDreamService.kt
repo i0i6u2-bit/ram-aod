@@ -1,38 +1,82 @@
 package com.example.ramaod
 
-import android.service.dreams.DreamService
+import android.annotation.SuppressLint
+import android.content.Context
+import android.net.Uri
+import android.os.Build
+import android.os.VibrationAttributes
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebSettings
 import android.webkit.WebView
+import android.webkit.WebViewClient
 
-class RamDreamService : DreamService() {
+object WebViewHelper {
 
-    private var webView: WebView? = null
+    @SuppressLint("SetJavaScriptEnabled")
+    fun setupWebView(
+        context: Context,
+        webView: WebView,
+        onShowFileChooser: ((ValueCallback<Array<Uri>>, WebChromeClient.FileChooserParams) -> Unit)?
+    ) {
+        webView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            allowFileAccess = true
+            allowContentAccess = true
+            mediaPlaybackRequiresUserGesture = false
+            cacheMode = WebSettings.LOAD_DEFAULT
+        }
 
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        isInteractive = true
-        isFullscreen = true
-        isScreenBright = true
+        webView.setBackgroundColor(0xFF000000.toInt())
+        webView.webViewClient = WebViewClient()
 
-        val wv = WebView(this)
-        WebViewHelper.setupWebView(this, wv, null)
-        setContentView(wv)
-        webView = wv
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>,
+                fileChooserParams: FileChooserParams
+            ): Boolean {
+                if (onShowFileChooser != null) {
+                    onShowFileChooser(filePathCallback, fileChooserParams)
+                    return true
+                }
+                return false
+            }
+        }
+
+        webView.addJavascriptInterface(AndroidBridge(context.applicationContext), "AndroidBridge")
     }
 
-    override fun onDreamingStarted() {
-        super.onDreamingStarted()
-        webView?.onResume()
-        webView?.loadUrl("file:///android_asset/index.html")
-    }
+    private class AndroidBridge(private val ctx: Context) {
+        @JavascriptInterface
+        fun vibrate(ms: Long) {
+            try {
+                val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    val vm = ctx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+                    vm?.defaultVibrator
+                } else {
+                    @Suppress("DEPRECATION")
+                    ctx.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+                } ?: return
 
-    override fun onDreamingStopped() {
-        webView?.onPause()
-        super.onDreamingStopped()
-    }
-
-    override fun onDetachedFromWindow() {
-        webView?.destroy()
-        webView = null
-        super.onDetachedFromWindow()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    val attrs = VibrationAttributes.Builder()
+                        .setUsage(VibrationAttributes.USAGE_ALARM)
+                        .build()
+                    vibrator.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE), attrs)
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    vibrator.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
+                } else {
+                    @Suppress("DEPRECATION")
+                    vibrator.vibrate(ms)
+                }
+            } catch (_: Exception) {
+            }
+        }
     }
 }
