@@ -1,1519 +1,905 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#000000" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-  <title>AOD Screensaver</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
-    }
-    html, body {
-      width: 100%;
-      height: 100%;
-      background: #000000;
-      color: #ffffff;
-      overflow: hidden;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      touch-action: none;
-    }
-    #app {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      background: #000000;
-      overflow: hidden;
-    }
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-    #clock-layer {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      text-align: center;
-      pointer-events: none;
-      z-index: 5;
-      transition: opacity 0.25s ease;
-      will-change: transform, left, top;
-    }
-    #clock-layer.physics-mode {
-      left: 0;
-      top: 0;
-      transform-origin: center center;
-    }
-    #clock-time {
-      font-size: clamp(46px, 13vw, 84px);
-      font-weight: 200;
-      letter-spacing: 0.04em;
-      color: rgba(255, 255, 255, 0.28);
-      line-height: 1;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-    #clock-meta {
-      margin-top: 8px;
-      font-size: clamp(12px, 3.2vw, 15px);
-      font-weight: 400;
-      letter-spacing: 0.08em;
-      color: rgba(255, 255, 255, 0.22);
-      text-transform: lowercase;
-      white-space: nowrap;
-    }
-    #ui-controls {
-      position: fixed;
-      top: max(14px, env(safe-area-inset-top));
-      right: max(14px, env(safe-area-inset-right));
-      display: flex;
-      gap: 10px;
-      z-index: 20;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.28s ease;
-    }
-    #ui-controls.visible {
-      opacity: 1;
-      pointer-events: auto;
-    }
-    .icon-btn {
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(18, 18, 18, 0.72);
-      color: rgba(255, 255, 255, 0.85);
-      font-size: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-    }
-    .icon-btn:active {
-      transform: scale(0.93);
-    }
-    #settings-panel {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.88);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      z-index: 30;
-      display: none;
-      flex-direction: column;
-      padding: max(18px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom));
-      overflow-y: auto;
-    }
-    #settings-panel.open {
-      display: flex;
-    }
-    .panel-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 16px;
-    }
-    .panel-title {
-      font-size: 19px;
-      font-weight: 600;
-      color: #fff;
-    }
-    .section {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 16px;
-      padding: 14px;
-      margin-bottom: 12px;
-    }
-    .section-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: rgba(255, 255, 255, 0.65);
-      margin-bottom: 10px;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-    .flock-strip {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      min-height: 54px;
-      align-items: center;
-    }
-    .flock-item {
-      position: relative;
-      width: 52px;
-      height: 52px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: visible;
-    }
-    .flock-item img {
-      width: 40px;
-      height: 40px;
-      object-fit: contain;
-      pointer-events: none;
-    }
-    .flock-remove {
-      position: absolute;
-      top: -6px;
-      right: -6px;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      border: none;
-      background: #ff3b30;
-      color: #fff;
-      font-size: 13px;
-      font-weight: 700;
-      line-height: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-    .presets-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-top: 10px;
-    }
-    .preset-btn {
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 12px;
-      padding: 8px 4px;
-      color: #fff;
-      font-size: 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      cursor: pointer;
-    }
-    .preset-btn:active {
-      background: rgba(255, 255, 255, 0.18);
-    }
-    .preset-icon {
-      font-size: 22px;
-      line-height: 1.1;
-    }
-    .upload-btn {
-      margin-top: 10px;
-      width: 100%;
-      padding: 11px;
-      border-radius: 12px;
-      border: 1px dashed rgba(255, 255, 255, 0.35);
-      background: rgba(255, 255, 255, 0.06);
-      color: #fff;
-      font-size: 14px;
-      font-weight: 500;
-      cursor: pointer;
-      text-align: center;
-      display: block;
-    }
-    .control-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px 0;
-      gap: 12px;
-    }
-    .control-row + .control-row {
-      border-top: 1px solid rgba(255, 255, 255, 0.07);
-    }
-    .control-label {
-      font-size: 14px;
-      color: rgba(255, 255, 255, 0.9);
-    }
-    .control-sub {
-      font-size: 11px;
-      color: rgba(255, 255, 255, 0.48);
-      margin-top: 2px;
-      line-height: 1.3;
-    }
-    input[type="range"] {
-      width: 130px;
-      accent-color: #ffffff;
-    }
-    .segmented {
-      display: flex;
-      background: rgba(255, 255, 255, 0.08);
-      border-radius: 10px;
-      padding: 3px;
-      gap: 3px;
-    }
-    .seg-btn {
-      padding: 6px 10px;
-      border-radius: 8px;
-      border: none;
-      background: transparent;
-      color: rgba(255, 255, 255, 0.65);
-      font-size: 12px;
-      font-weight: 500;
-      cursor: pointer;
-    }
-    .seg-btn.active {
-      background: #ffffff;
-      color: #000000;
-      font-weight: 600;
-    }
-    .switch {
-      position: relative;
-      width: 46px;
-      height: 26px;
-      flex-shrink: 0;
-    }
-    .switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-    .slider-round {
-      position: absolute;
-      inset: 0;
-      background: rgba(255, 255, 255, 0.18);
-      border-radius: 26px;
-      transition: 0.2s;
-      cursor: pointer;
-    }
-    .slider-round::before {
-      content: "";
-      position: absolute;
-      width: 20px;
-      height: 20px;
-      left: 3px;
-      bottom: 3px;
-      background: #fff;
-      border-radius: 50%;
-      transition: 0.2s;
-    }
-    .switch input:checked + .slider-round {
-      background: #34c759;
-    }
-    .switch input:checked + .slider-round::before {
-      transform: translateX(20px);
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>OLED Kinetic AOD — Pro Engine</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; touch-action: none; }
+  canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; }
+
+  #hud-controls {
+    position: fixed; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right));
+    display: flex; gap: 10px; z-index: 20; opacity: 0; pointer-events: none; transition: opacity 0.35s ease;
+  }
+  #hud-controls.visible { opacity: 1; pointer-events: auto; }
+  .hud-btn {
+    width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(20,20,24,0.85); color: #fff; font-size: 18px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; backdrop-filter: blur(8px);
+  }
+  .hud-btn:active { transform: scale(0.92); }
+
+  #drawer {
+    position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,0.85); backdrop-filter: blur(10px);
+    display: none; flex-direction: column; overflow-y: auto; padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+    touch-action: pan-y;
+  }
+  #drawer.open { display: flex; }
+  .drawer-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .drawer-title { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .pro-badge {
+    font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
+    background: linear-gradient(135deg, #ff2a85, #ff8a00); color: #fff; letter-spacing: 0.5px;
+  }
+  .close-btn { background: rgba(255,255,255,0.12); border: none; color: #fff; width: 36px; height: 36px; border-radius: 50%; font-size: 18px; cursor: pointer; }
+
+  .card { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+  .card-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; color: #9aa0a6; margin-bottom: 10px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+
+  .presets-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .preset-btn {
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px;
+    padding: 10px 6px; color: #fff; font-size: 12px; font-weight: 600; text-align: center; cursor: pointer;
+  }
+  .preset-btn:active { background: rgba(255,255,255,0.18); }
+
+  .roster-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; min-height: 54px; align-items: center; }
+  .roster-item {
+    position: relative; width: 48px; height: 48px; border-radius: 10px; background: rgba(255,255,255,0.1);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.15);
+  }
+  .roster-item img { width: 34px; height: 34px; object-fit: contain; }
+  .roster-del {
+    position: absolute; top: -5px; right: -5px; width: 18px; height: 18px; border-radius: 50%;
+    background: #ff3b30; color: #fff; border: none; font-size: 11px; font-weight: bold; cursor: pointer;
+  }
+
+  .sticker-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .sticker-btn {
+    position: relative; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; color: #ddd; font-size: 11px;
+  }
+  .sticker-btn img { width: 32px; height: 32px; }
+  .sticker-btn .lock-tag { position: absolute; top: 4px; right: 4px; font-size: 9px; background: #ff8a00; color: #000; font-weight: 800; padding: 1px 4px; border-radius: 4px; }
+
+  .upload-btn {
+    width: 100%; margin-top: 8px; padding: 10px; border-radius: 10px; border: 1px dashed rgba(255,255,255,0.3);
+    background: rgba(255,255,255,0.04); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+
+  .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 13px; }
+  .row:last-child { margin-bottom: 0; }
+  .seg-group { display: flex; background: rgba(0,0,0,0.4); border-radius: 8px; padding: 2px; border: 1px solid rgba(255,255,255,0.1); }
+  .seg-btn { padding: 5px 10px; border-radius: 6px; border: none; background: transparent; color: #aaa; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+  .seg-btn.active { background: rgba(255,255,255,0.2); color: #fff; font-weight: 600; }
+
+  input[type="range"] { width: 130px; accent-color: #00e5ff; }
+  input[type="checkbox"] { width: 18px; height: 18px; accent-color: #00e5ff; }
+
+  #paywall {
+    position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.88); backdrop-filter: blur(12px);
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  #paywall.open { display: flex; }
+  .paywall-box {
+    width: 100%; max-width: 360px; background: #141418; border: 1px solid rgba(255,138,0,0.4);
+    border-radius: 20px; padding: 22px; text-align: center; box-shadow: 0 0 40px rgba(255,42,133,0.2);
+  }
+  .paywall-box h2 { font-size: 20px; margin-bottom: 8px; background: linear-gradient(90deg, #ff2a85, #ff8a00); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .paywall-box p { font-size: 13px; color: #bbb; margin-bottom: 14px; line-height: 1.4; }
+  .paywall-list { text-align: left; font-size: 13px; color: #eee; margin-bottom: 18px; display: flex; flex-direction: column; gap: 8px; }
+  .pay-cta {
+    width: 100%; padding: 13px; border-radius: 12px; border: none; font-size: 15px; font-weight: 700; color: #fff;
+    background: linear-gradient(135deg, #ff2a85, #ff8a00); cursor: pointer; margin-bottom: 10px;
+  }
+  .ad-cta {
+    width: 100%; padding: 11px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); font-size: 13px; font-weight: 600;
+    color: #00e5ff; background: rgba(0,229,255,0.08); cursor: pointer; margin-bottom: 10px;
+  }
+  .pay-close { background: none; border: none; color: #888; font-size: 13px; cursor: pointer; padding: 4px; }
+  .hint-bar {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 15;
+    background: rgba(255,255,255,0.12); padding: 6px 14px; border-radius: 20px; font-size: 12px; color: #ccc;
+    pointer-events: none; transition: opacity 0.6s; white-space: nowrap;
+  }
+</style>
 </head>
 <body>
-  <div id="app">
-    <canvas id="scene"></canvas>
 
-    <div id="clock-layer">
-      <div id="clock-time">00:00</div>
-      <div id="clock-meta"></div>
-    </div>
+<canvas id="scene"></canvas>
+<div class="hint-bar" id="hintBar">Двойной тап по экрану — открыть настройки</div>
 
-    <div id="ui-controls">
-      <button class="icon-btn" id="btn-fullscreen" title="На весь экран">⛶</button>
-      <button class="icon-btn" id="btn-settings" title="Настройки">⚙️</button>
-    </div>
+<div id="hud-controls">
+  <button class="hud-btn" id="fsBtn" title="На весь экран">⛶</button>
+  <button class="hud-btn" id="menuBtn" title="Настройки">⚙️</button>
+</div>
 
-    <div id="settings-panel">
-      <div class="panel-header">
-        <div class="panel-title">Настройки заставки</div>
-        <button class="icon-btn" id="btn-close-settings">✕</button>
-      </div>
+<div id="drawer">
+  <div class="drawer-header">
+    <div class="drawer-title">OLED Kinetic AOD <span class="pro-badge" id="statusBadge">FREE</span></div>
+    <button class="close-btn" id="closeDrawer">✕</button>
+  </div>
 
-      <div class="section">
-        <div class="section-title">Сейчас на экране (до 6 шт.)</div>
-        <div class="flock-strip" id="flock-strip"></div>
-
-        <div class="presets-grid" id="presets-grid">
-          <button class="preset-btn" data-preset="ram"><span class="preset-icon">🐏</span><span>Баран</span></button>
-          <button class="preset-btn" data-preset="dvd"><span class="preset-icon">📀</span><span>DVD</span></button>
-          <button class="preset-btn" data-preset="ufo"><span class="preset-icon">🛸</span><span>НЛО</span></button>
-          <button class="preset-btn" data-preset="cat"><span class="preset-icon">🐈‍⬛</span><span>Кот</span></button>
-          <button class="preset-btn" data-preset="ghost"><span class="preset-icon">👻</span><span>Призрак</span></button>
-          <button class="preset-btn" data-preset="skull"><span class="preset-icon">💀</span><span>Череп</span></button>
-          <button class="preset-btn" data-preset="planet"><span class="preset-icon">🪐</span><span>Сатурн</span></button>
-          <button class="preset-btn" data-preset="fire"><span class="preset-icon">🔥</span><span>Огонь</span></button>
-        </div>
-
-        <label class="upload-btn" for="file-input">
-          + Загрузить свои фото из галереи (можно несколько)
-        </label>
-        <input type="file" id="file-input" accept="image/*" multiple style="display:none" />
-      </div>
-
-      <div class="section">
-        <div class="section-title">Циферблат (AOD)</div>
-        <div class="control-row">
-          <div>
-            <div class="control-label">Показывать часы</div>
-          </div>
-          <label class="switch">
-            <input type="checkbox" id="opt-clock-visible" checked />
-            <span class="slider-round"></span>
-          </label>
-        </div>
-
-        <div class="control-row">
-          <div>
-            <div class="control-label">Режим часов</div>
-            <div class="control-sub">Статичные со сдвигом или летающие с физикой и переворотом</div>
-          </div>
-          <div class="segmented" id="clock-mode-seg">
-            <button class="seg-btn active" data-mode="static">Статичные</button>
-            <button class="seg-btn" data-mode="physics">Подвижные</button>
-          </div>
-        </div>
-
-        <div class="control-row">
-          <div>
-            <div class="control-label">Дата и заряд батареи</div>
-          </div>
-          <label class="switch">
-            <input type="checkbox" id="opt-clock-meta" checked />
-            <span class="slider-round"></span>
-          </label>
-        </div>
-      </div>
-
-      <div class="section">
-        <div class="section-title">Физика, рамки и эффекты</div>
-
-        <div class="control-row">
-          <div>
-            <div class="control-label">Размер персонажей: <span id="val-size">86</span> px</div>
-          </div>
-          <input type="range" id="opt-size" min="48" max="150" value="86" />
-        </div>
-
-        <div class="control-row">
-          <div>
-            <div class="control-label">Калибровка отступа рамки: <span id="val-padding">4</span> px</div>
-            <div class="control-sub">Запас от краев экрана, чтобы картинки и часы не проваливались за рамки</div>
-          </div>
-          <input type="range" id="opt-padding" min="0" max="24" value="4" />
-        </div>
-
-        <div class="control-row">
-          <div>
-            <div class="control-label">Сила вибрации: <span id="val-vibe">30</span> мс</div>
-            <div class="control-sub">В режиме «Не беспокоить» разрешите вибрацию для Chrome в настройках Android</div>
-          </div>
-          <input type="range" id="opt-vibe" min="0" max="80" step="5" value="30" />
-        </div>
-
-        <div class="control-row">
-          <div>
-            <div class="control-label">Эффекты ударов и радужный шлейф</div>
-            <div class="control-sub">Вспышка рамки, угловой джекпот и шлейф при ускорении</div>
-          </div>
-          <label class="switch">
-            <input type="checkbox" id="opt-fx" checked />
-            <span class="slider-round"></span>
-          </label>
-        </div>
-
-        <div class="control-row">
-          <div>
-            <div class="control-label">Магнит при удержании пальца</div>
-          </div>
-          <label class="switch">
-            <input type="checkbox" id="opt-magnet" checked />
-            <span class="slider-round"></span>
-          </label>
-        </div>
-      </div>
+  <div class="card">
+    <div class="card-title">Быстрые пресеты сцен</div>
+    <div class="presets-grid">
+      <button class="preset-btn" data-preset="night">🌙 Ночной AOD</button>
+      <button class="preset-btn" data-preset="chaos">⚡ Антистресс</button>
+      <button class="preset-btn" data-preset="clockfly">🕒 Летающие часы</button>
     </div>
   </div>
 
-  <script>
-    const RAINBOW_COLORS = [
-      "#FF2A55", // красный
-      "#FF7A00", // оранжевый
-      "#FFD600", // желтый
-      "#00E676", // зеленый
-      "#00E5FF", // голубой
-      "#2979FF", // синий
-      "#D500F9"  // фиолетовый
-    ];
+  <div class="card">
+    <div class="card-title">
+      <span>На экране (<span id="rosterCount">1</span>/<span id="rosterMax">2</span>)</span>
+      <span style="font-size:11px; color:#00e5ff;" id="unlockAllHint">+PRO до 6 шт.</span>
+    </div>
+    <div class="roster-strip" id="rosterStrip"></div>
+    <div class="card-title" style="margin-top:10px;">Добавить персонажа</div>
+    <div class="sticker-grid" id="stickerGrid"></div>
+    <label class="upload-btn">
+      <span>📁 Загрузить своё фото / PNG</span>
+      <span class="pro-badge">PRO</span>
+      <input type="file" id="fileInput" accept="image/*" multiple style="display:none;">
+    </label>
+  </div>
 
-    const BASE_SPEED = 2.3;
-    const BOOST_THRESHOLD = 3.35;
-    const MAX_FLOCK = 6;
-    const STORAGE_KEY = "aod_screensaver_v7";
+  <div class="card">
+    <div class="card-title">Циферблат (AOD)</div>
+    <div class="row">
+      <span>Режим часов</span>
+      <div class="seg-group">
+        <button class="seg-btn active" data-clockmode="static">Статичные</button>
+        <button class="seg-btn" data-clockmode="dynamic">Подвижные <span class="pro-badge">PRO</span></button>
+      </div>
+    </div>
+    <div class="row">
+      <span>Показывать часы</span>
+      <input type="checkbox" id="chkClock" checked>
+    </div>
+    <div class="row">
+      <span>Дата и заряд батареи</span>
+      <input type="checkbox" id="chkMeta" checked>
+    </div>
+    <div class="row">
+      <span>Яркость часов</span>
+      <input type="range" id="rngClockAlpha" min="0.15" max="1" step="0.05" value="0.55">
+    </div>
+  </div>
 
-    const DEFAULT_STATE = {
-      items: [{ type: "preset", value: "ram" }],
-      clockVisible: true,
-      clockMode: "static", // "static" | "physics"
-      clockMeta: true,
-      size: 86,
-      edgePadding: 4,
-      vibeMs: 30,
-      fxEnabled: true,
-      magnetEnabled: true
-    };
+  <div class="card">
+    <div class="card-title">Физика, ASMR-звуки и эффекты</div>
+    <div class="row">
+      <span>ASMR-звуки столкновений</span>
+      <input type="checkbox" id="chkSound" checked>
+    </div>
+    <div class="row">
+      <span>Громкость звука</span>
+      <input type="range" id="rngVol" min="0.05" max="1" step="0.05" value="0.45">
+    </div>
+    <div class="row">
+      <span>Неон-вспышки и радужный шлейф</span>
+      <input type="checkbox" id="chkFx" checked>
+    </div>
+    <div class="row">
+      <span>Вибрация при ударах (мс)</span>
+      <input type="range" id="rngVib" min="0" max="60" step="5" value="25">
+    </div>
+    <div class="row">
+      <span>Размер объектов</span>
+      <input type="range" id="rngSize" min="55" max="150" step="5" value="95">
+    </div>
+    <div class="row">
+      <span>Отступ от рамок (px)</span>
+      <input type="range" id="rngPad" min="0" max="24" step="1" value="4">
+    </div>
+  </div>
 
-    let state = loadState();
+  <div class="card">
+    <div class="row">
+      <span style="color:#9aa0a6;">Режим разработчика (тест PRO)</span>
+      <input type="checkbox" id="chkDevPro">
+    </div>
+  </div>
+</div>
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(DEFAULT_STATE);
-        const parsed = JSON.parse(raw);
-        return { ...structuredClone(DEFAULT_STATE), ...parsed };
-      } catch {
-        return structuredClone(DEFAULT_STATE);
-      }
+<div id="paywall">
+  <div class="paywall-box">
+    <h2>OLED Kinetic PRO</h2>
+    <p>Превратите экран зарядки в живую антистресс-сцену без ограничений</p>
+    <div class="paywall-list">
+      <div>✨ До <b>6 персонажей</b> одновременно на экране</div>
+      <div>🖼️ Загрузка <b>любых своих фото и PNG</b> из галереи</div>
+      <div>🕒 <b>Подвижные часы</b> с физикой вращения и отскоков</div>
+      <div>🎨 Все эксклюзивные векторные стикер-паки</div>
+    </div>
+    <button class="pay-cta" id="btnBuyPro">Купить PRO навсегда — 249 ₽</button>
+    <button class="ad-cta" id="btnWatchAd">🎬 Открыть PRO на 24 часа (за рекламу)</button>
+    <button class="pay-close" id="btnClosePaywall">Остаться на бесплатной версии</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const STICKERS = [
+    { id: 'sheep', name: 'Барашек', pro: false, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="52" r="28" fill="#fff"/><circle cx="32" cy="38" r="14" fill="#fff"/><circle cx="68" cy="38" r="14" fill="#fff"/><circle cx="30" cy="62" r="13" fill="#fff"/><circle cx="70" cy="62" r="13" fill="#fff"/><circle cx="50" cy="28" r="14" fill="#fff"/><ellipse cx="50" cy="54" rx="16" ry="19" fill="#2c2c34"/><ellipse cx="29" cy="48" rx="8" ry="5" transform="rotate(-25 29 48)" fill="#2c2c34"/><ellipse cx="71" cy="48" rx="8" ry="5" transform="rotate(25 71 48)" fill="#2c2c34"/><circle cx="44" cy="50" r="3" fill="#fff"/><circle cx="56" cy="50" r="3" fill="#fff"/><path d="M46 61 Q50 65 54 61" stroke="#ff7aa2" stroke-width="2.5" fill="none" stroke-linecap="round"/><rect x="37" y="76" width="6" height="14" rx="3" fill="#2c2c34"/><rect x="57" y="76" width="6" height="14" rx="3" fill="#2c2c34"/></svg>` },
+    { id: 'dvd', name: 'DVD Retro', pro: false, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 70"><rect x="4" y="4" width="112" height="62" rx="14" fill="#111" stroke="#00e5ff" stroke-width="4"/><text x="60" y="39" font-family="Arial Black,sans-serif" font-weight="900" font-style="italic" font-size="28" fill="#00e5ff" text-anchor="middle">DVD</text><ellipse cx="60" cy="51" rx="34" ry="5" fill="#ff2a85"/></svg>` },
+    { id: 'cat', name: 'Неон-Кот', pro: false, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><polygon points="20,42 26,12 45,30" fill="#1a1a24" stroke="#ff2a85" stroke-width="3"/><polygon points="80,42 74,12 55,30" fill="#1a1a24" stroke="#ff2a85" stroke-width="3"/><circle cx="50" cy="56" r="32" fill="#1a1a24" stroke="#ff2a85" stroke-width="3"/><circle cx="38" cy="52" r="5" fill="#00e5ff"/><circle cx="62" cy="52" r="5" fill="#00e5ff"/><polygon points="47,60 53,60 50,64" fill="#ff2a85"/><path d="M42 68 Q50 74 58 68" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>` },
+    { id: 'ufo', name: 'НЛО', pro: true, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 80"><path d="M35 35 C35 16, 75 16, 75 35" fill="#00e5ff" fill-opacity="0.7" stroke="#fff" stroke-width="2"/><ellipse cx="55" cy="42" rx="46" ry="15" fill="#2b2d42" stroke="#a855f7" stroke-width="3"/><circle cx="28" cy="42" r="4" fill="#ffea00"/><circle cx="55" cy="45" r="4" fill="#00ff88"/><circle cx="82" cy="42" r="4" fill="#ff2a85"/></svg>` },
+    { id: 'skull', name: 'Кибер-Череп', pro: true, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M24 46 C24 22, 76 22, 76 46 C76 60, 68 66, 65 72 L65 84 L35 84 L35 72 C32 66, 24 60, 24 46 Z" fill="#181820" stroke="#00ff88" stroke-width="3"/><circle cx="39" cy="48" r="8" fill="#ff2a85"/><circle cx="61" cy="48" r="8" fill="#ff2a85"/><polygon points="50,56 46,64 54,64" fill="#00ff88"/><line x1="43" y1="74" x2="43" y2="84" stroke="#00ff88" stroke-width="3"/><line x1="50" y1="74" x2="50" y2="84" stroke="#00ff88" stroke-width="3"/><line x1="57" y1="74" x2="57" y2="84" stroke="#00ff88" stroke-width="3"/></svg>` },
+    { id: 'pad', name: 'Геймпад', pro: true, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 80"><rect x="14" y="20" width="82" height="42" rx="20" fill="#1e1e28" stroke="#38bdf8" stroke-width="3"/><rect x="28" y="36" width="16" height="5" rx="2" fill="#fff"/><rect x="33.5" y="30.5" width="5" height="16" rx="2" fill="#fff"/><circle cx="74" cy="35" r="4" fill="#ff2a85"/><circle cx="82" cy="43" r="4" fill="#ffea00"/><circle cx="66" cy="43" r="4" fill="#00ff88"/></svg>` },
+    { id: 'bolt', name: 'Молния', pro: true, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 100"><polygon points="54,8 20,54 46,54 36,92 72,44 46,44" fill="#ffea00" stroke="#ff8a00" stroke-width="3" stroke-linejoin="round"/></svg>` },
+    { id: 'fire', name: 'Огненный шар', pro: true, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="56" r="30" fill="#ff5500"/><circle cx="50" cy="60" r="20" fill="#ffaa00"/><circle cx="50" cy="65" r="11" fill="#fff200"/><path d="M35 32 Q50 10 65 32" fill="#ff5500"/></svg>` }
+  ];
+
+  const RAINBOW = ['#ff2a55', '#ff8a00', '#ffe600', '#00e676', '#00e5ff', '#2979ff', '#d500f9'];
+
+  const state = {
+    isPro: localStorage.getItem('oled_pro_perm') === '1' || Number(localStorage.getItem('oled_pro_temp') || 0) > Date.now(),
+    clockMode: 'static',
+    showClock: true,
+    showMeta: true,
+    clockAlpha: 0.55,
+    soundOn: true,
+    volume: 0.45,
+    fxOn: true,
+    vibrateMs: 25,
+    objSize: 95,
+    edgePad: 4,
+    roster: []
+  };
+
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!state.soundOn) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+
+  function playHitSound(intensity = 0.5, isCorner = false) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const vol = Math.min(1, Math.max(0.05, intensity)) * state.volume * 0.45;
+
+    if (isCorner) {
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.04);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(vol * 0.6, now + idx * 0.04);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.65 + idx * 0.04);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now + idx * 0.04);
+        osc.stop(now + 0.7 + idx * 0.04);
+      });
+      return;
     }
 
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        console.warn("Storage limit reached", e);
-      }
-    }
+    const gain = ctx.createGain();
+    gain.connect(ctx.destination);
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    const baseFreq = 110 + Math.random() * 65;
+    osc.frequency.setValueAtTime(baseFreq * 1.4, now);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.55, now + 0.09);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+    osc.connect(gain);
+    osc.start(now);
+    osc.stop(now + 0.11);
+  }
 
-    // --- Создание изображений и обрезка прозрачных полей ---
-    function createPresetDataUrl(preset) {
-      const c = document.createElement("canvas");
-      c.width = 220;
-      c.height = 220;
-      const ctx = c.getContext("2d");
+  function triggerVibrate(pattern) {
+    if (!state.vibrateMs || !navigator.vibrate) return;
+    try { navigator.vibrate(pattern || state.vibrateMs); } catch (e) {}
+  }
 
-      if (preset === "dvd") {
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "900 italic 64px Arial, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("DVD", 110, 88);
-        ctx.beginPath();
-        ctx.ellipse(110, 134, 68, 15, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#000000";
-        ctx.font = "700 15px Arial, sans-serif";
-        ctx.fillText("VIDEO", 110, 135);
-      } else {
-        const map = {
-          ram: "🐏",
-          ufo: "🛸",
-          cat: "🐈‍⬛",
-          ghost: "👻",
-          skull: "💀",
-          planet: "🪐",
-          fire: "🔥"
-        };
-        const emoji = map[preset] || "🐏";
-        ctx.font = "155px Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(emoji, 110, 116);
-      }
-      return c.toDataURL("image/png");
-    }
+  function svgToDataUrl(svg) {
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+  }
 
-    function loadImageTrimmed(src) {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => {
-          const w = img.naturalWidth || 128;
-          const h = img.naturalHeight || 128;
-          const temp = document.createElement("canvas");
-          temp.width = w;
-          temp.height = h;
-          const tctx = temp.getContext("2d");
-          tctx.drawImage(img, 0, 0);
-
-          const data = tctx.getImageData(0, 0, w, h).data;
-          let minX = w, minY = h, maxX = -1, maxY = -1;
+  function loadEntityImage(src) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        const w = Math.min(256, img.naturalWidth || 100);
+        const h = Math.min(256, img.naturalHeight || 100);
+        c.width = w; c.height = h;
+        const cx = c.getContext('2d');
+        cx.drawImage(img, 0, 0, w, h);
+        let minX = w, minY = h, maxX = 0, maxY = 0, found = false;
+        try {
+          const data = cx.getImageData(0, 0, w, h).data;
           for (let y = 0; y < h; y++) {
             for (let x = 0; x < w; x++) {
-              const alpha = data[(y * w + x) * 4 + 3];
-              if (alpha > 14) {
+              if (data[(y * w + x) * 4 + 3] > 20) {
                 if (x < minX) minX = x;
                 if (x > maxX) maxX = x;
                 if (y < minY) minY = y;
                 if (y > maxY) maxY = y;
+                found = true;
               }
             }
           }
-
-          if (maxX < minX || maxY < minY) {
-            minX = 0; minY = 0; maxX = w - 1; maxY = h - 1;
-          }
-
-          const cropW = maxX - minX + 1;
-          const cropH = maxY - minY + 1;
-          const out = document.createElement("canvas");
-          out.width = cropW;
-          out.height = cropH;
-          out.getContext("2d").drawImage(temp, minX, minY, cropW, cropH, 0, 0, cropW, cropH);
-
-          const finalImg = new Image();
-          finalImg.onload = () => resolve({ img: finalImg, aspect: cropW / cropH, src: out.toDataURL("image/png") });
-          finalImg.src = out.toDataURL("image/png");
-        };
-        img.src = src;
-      });
-    }
-
-    function compressUploadedFile(file) {
-      return new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onload = () => {
-            const maxDim = 260;
-            let w = img.naturalWidth;
-            let h = img.naturalHeight;
-            if (w > maxDim || h > maxDim) {
-              const scale = maxDim / Math.max(w, h);
-              w = Math.round(w * scale);
-              h = Math.round(h * scale);
-            }
-            const c = document.createElement("canvas");
-            c.width = w;
-            c.height = h;
-            c.getContext("2d").drawImage(img, 0, 0, w, h);
-            resolve(c.toDataURL("image/png"));
-          };
-          img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
-      });
-    }
-
-    // --- DOM и Canvas ---
-    const appEl = document.getElementById("app");
-    const canvas = document.getElementById("scene");
-    const ctx = canvas.getContext("2d");
-    const clockLayer = document.getElementById("clock-layer");
-    const clockTimeEl = document.getElementById("clock-time");
-    const clockMetaEl = document.getElementById("clock-meta");
-    const uiControls = document.getElementById("ui-controls");
-
-    let viewW = window.innerWidth;
-    let viewH = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 3);
-
-    function updateViewportSize() {
-      const rect = appEl.getBoundingClientRect();
-      viewW = rect.width || window.innerWidth;
-      viewH = rect.height || window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 3);
-      canvas.width = Math.round(viewW * dpr);
-      canvas.height = Math.round(viewH * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    updateViewportSize();
-    window.addEventListener("resize", updateViewportSize);
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener("resize", updateViewportSize);
-    }
-
-    // --- Дата, время и батарея ---
-    let batteryLevelText = "";
-    if (navigator.getBattery) {
-      navigator.getBattery().then((bat) => {
-        const updateBat = () => {
-          const pct = Math.round(bat.level * 100);
-          batteryLevelText = bat.charging ? `⚡ ${pct}%` : `${pct}%`;
-          updateClockText();
-        };
-        updateBat();
-        bat.addEventListener("levelchange", updateBat);
-        bat.addEventListener("chargingchange", updateBat);
-      }).catch(() => {});
-    }
-
-    function updateClockText() {
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, "0");
-      const mm = String(now.getMinutes()).padStart(2, "0");
-      clockTimeEl.textContent = `${hh}:${mm}`;
-
-      if (state.clockMeta) {
-        const dateStr = now.toLocaleDateString("ru-RU", {
-          weekday: "short",
-          day: "numeric",
-          month: "short"
-        });
-        clockMetaEl.textContent = batteryLevelText ? `${dateStr} • ${batteryLevelText}` : dateStr;
-        clockMetaEl.style.display = "block";
-      } else {
-        clockMetaEl.style.display = "none";
-      }
-      measureClockEntity();
-    }
-
-    let staticShiftX = 0;
-    let staticShiftY = 0;
-    function updateStaticClockShift() {
-      if (state.clockMode !== "static") return;
-      staticShiftX = Math.round((Math.random() - 0.5) * 28);
-      staticShiftY = Math.round((Math.random() - 0.5) * 36);
-      clockLayer.style.transform = `translate(calc(-50% + ${staticShiftX}px), calc(-50% + ${staticShiftY}px))`;
-    }
-
-    setInterval(() => {
-      updateClockText();
-      updateStaticClockShift();
-    }, 15000);
-
-    // --- Сущности (персонажи + подвижные часы) ---
-    let entities = [];
-    let clockEntity = null;
-    let edgeFlashes = [];
-    let sparks = [];
-
-    function pickUniqueRainbowColor(excludeEntity) {
-      const used = new Set();
-      for (const ent of entities) {
-        if (ent !== excludeEntity && ent.boostColor) {
-          used.add(ent.boostColor);
-        }
-      }
-      const available = RAINBOW_COLORS.filter((c) => !used.has(c));
-      const pool = available.length > 0 ? available : RAINBOW_COLORS;
-      return pool[Math.floor(Math.random() * pool.length)];
-    }
-
-    function triggerBoost(ent, vx, vy, av) {
-      ent.vx = vx;
-      ent.vy = vy;
-      if (typeof av === "number") ent.av = av;
-      const spd = Math.hypot(ent.vx, ent.vy);
-      if (spd > BOOST_THRESHOLD) {
-        if (!ent.boostColor) {
-          ent.boostColor = pickUniqueRainbowColor(ent);
-        }
-      }
-    }
-
-    function measureClockEntity() {
-      if (!clockEntity) return;
-      const prevTransform = clockLayer.style.transform;
-      clockLayer.style.transform = "translate(0px, 0px) rotate(0rad)";
-      const rect = clockLayer.getBoundingClientRect();
-      clockEntity.baseW = Math.max(110, rect.width || 160);
-      clockEntity.baseH = Math.max(46, rect.height || 70);
-      clockLayer.style.transform = prevTransform;
-    }
-
-    function applyClockModeUI() {
-      clockLayer.style.display = state.clockVisible ? "block" : "none";
-
-      if (state.clockVisible && state.clockMode === "physics") {
-        clockLayer.classList.add("physics-mode");
-        if (!clockEntity) {
-          const angle = Math.random() * Math.PI * 2;
-          clockEntity = {
-            kind: "clock",
-            x: viewW * 0.5,
-            y: viewH * 0.35,
-            vx: Math.cos(angle) * BASE_SPEED,
-            vy: Math.sin(angle) * BASE_SPEED,
-            angle: (Math.random() - 0.5) * 0.3,
-            av: (Math.random() - 0.5) * 0.018,
-            baseW: 160,
-            baseH: 70,
-            trail: [],
-            boostColor: null,
-            accentColor: "#00E5FF"
-          };
-        }
-        measureClockEntity();
-        if (!entities.includes(clockEntity)) {
-          entities.push(clockEntity);
-        }
-      } else {
-        clockLayer.classList.remove("physics-mode");
-        clockLayer.style.left = "50%";
-        clockLayer.style.top = "50%";
-        clockLayer.style.transform = `translate(calc(-50% + ${staticShiftX}px), calc(-50% + ${staticShiftY}px))`;
-        if (clockEntity) {
-          entities = entities.filter((e) => e !== clockEntity);
-          clockEntity = null;
-        }
-      }
-    }
-
-    async function rebuildEntities() {
-      const spriteEntities = [];
-      const count = state.items.length;
-
-      for (let i = 0; i < count; i++) {
-        const item = state.items[i];
-        const rawSrc = item.type === "preset" ? createPresetDataUrl(item.value) : item.value;
-        const loaded = await loadImageTrimmed(rawSrc);
-
-        const maxSide = state.size;
-        let baseW, baseH;
-        if (loaded.aspect >= 1) {
-          baseW = maxSide;
-          baseH = maxSide / loaded.aspect;
-        } else {
-          baseH = maxSide;
-          baseW = maxSide * loaded.aspect;
-        }
-
-        const angle = (Math.PI * 2 * i) / Math.max(1, count) + 0.6;
-        const x = viewW * (0.25 + 0.5 * ((i + 0.5) / Math.max(1, count)));
-        const y = viewH * (0.35 + 0.3 * ((i % 2 === 0) ? 0.3 : 0.7));
-
-        spriteEntities.push({
-          kind: "sprite",
-          img: loaded.img,
-          aspect: loaded.aspect,
-          x,
-          y,
-          vx: Math.cos(angle) * BASE_SPEED,
-          vy: Math.sin(angle) * BASE_SPEED,
-          angle: (Math.random() - 0.5) * 0.4,
-          av: (Math.random() - 0.5) * 0.025,
-          baseW,
-          baseH,
-          trail: [],
-          boostColor: null,
-          accentColor: RAINBOW_COLORS[i % RAINBOW_COLORS.length]
-        });
-      }
-
-      entities = spriteEntities;
-      clockEntity = null;
-      applyClockModeUI();
-      renderFlockStrip();
-    }
-
-    function updateSpriteSizes() {
-      for (const ent of entities) {
-        if (ent.kind !== "sprite") continue;
-        const maxSide = state.size;
-        if (ent.aspect >= 1) {
-          ent.baseW = maxSide;
-          ent.baseH = maxSide / ent.aspect;
-        } else {
-          ent.baseH = maxSide;
-          ent.baseW = maxSide * ent.aspect;
-        }
-      }
-    }
-
-    function getRotatedHalfExtents(ent) {
-      const c = Math.abs(Math.cos(ent.angle));
-      const s = Math.abs(Math.sin(ent.angle));
-      const rotW = ent.baseW * c + ent.baseH * s;
-      const rotH = ent.baseW * s + ent.baseH * c;
-      return { hw: rotW * 0.5, hh: rotH * 0.5 };
-    }
-
-    // --- Вибрация и эффекты ударов о рамки (из предыдущей версии) ---
-    function triggerVibe(pattern) {
-      if (state.vibeMs <= 0 || !navigator.vibrate) return;
-      try {
-        navigator.vibrate(pattern);
-      } catch {}
-    }
-
-    function addEdgeFlash(side, pos, color) {
-      if (!state.fxEnabled) return;
-      edgeFlashes.push({ side, pos, color, life: 1.0 });
-    }
-
-    function spawnCornerJackpot(x, y) {
-      if (!state.fxEnabled) return;
-      for (let i = 0; i < 24; i++) {
-        const a = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.25;
-        const spd = 2.0 + Math.random() * 5.0;
-        sparks.push({
-          x,
-          y,
-          vx: Math.cos(a) * spd,
-          vy: Math.sin(a) * spd,
-          color: RAINBOW_COLORS[i % RAINBOW_COLORS.length],
-          life: 1.0
-        });
-      }
-    }
-
-    // --- Скрытие/показ кнопок по двойному тапу ---
-    let uiHideTimer = null;
-    let lastTapTime = 0;
-    let lastTapX = 0;
-    let lastTapY = 0;
-
-    function toggleUIByDoubleTap() {
-      if (uiControls.classList.contains("visible")) {
-        uiControls.classList.remove("visible");
-        clearTimeout(uiHideTimer);
-      } else {
-        uiControls.classList.add("visible");
-        clearTimeout(uiHideTimer);
-        uiHideTimer = setTimeout(() => {
-          if (!document.getElementById("settings-panel").classList.contains("open")) {
-            uiControls.classList.remove("visible");
-          }
-        }, 4500);
-      }
-    }
-
-    // --- Жесты: двойной тап, захват объекта, бросок и магнит ---
-    let draggedEntity = null;
-    let dragOffsetX = 0;
-    let dragOffsetY = 0;
-    let pointerHistory = [];
-    let magnetPoint = null;
-    let pointerDownPos = null;
-    let pointerMoved = false;
-
-    function findEntityAt(px, py) {
-      for (let i = entities.length - 1; i >= 0; i--) {
-        const ent = entities[i];
-        const { hw, hh } = getRotatedHalfExtents(ent);
-        const pad = 16;
-        if (Math.abs(px - ent.x) <= hw + pad && Math.abs(py - ent.y) <= hh + pad) {
-          return ent;
-        }
-      }
-      return null;
-    }
-
-    canvas.addEventListener("pointerdown", (e) => {
-      if (document.getElementById("settings-panel").classList.contains("open")) return;
-
-      const px = e.clientX;
-      const py = e.clientY;
-      pointerDownPos = { x: px, y: py };
-      pointerMoved = false;
-
-      const hit = findEntityAt(px, py);
-
-      if (hit) {
-        draggedEntity = hit;
-        dragOffsetX = hit.x - px;
-        dragOffsetY = hit.y - py;
-        hit.vx = 0;
-        hit.vy = 0;
-        hit.av = 0;
-        hit.boostColor = null;
-        hit.trail = [];
-        pointerHistory = [{ x: px, y: py, t: performance.now() }];
-      } else if (state.magnetEnabled) {
-        magnetPoint = { x: px, y: py };
-      }
-    });
-
-    window.addEventListener("pointermove", (e) => {
-      const px = e.clientX;
-      const py = e.clientY;
-
-      if (pointerDownPos && Math.hypot(px - pointerDownPos.x, py - pointerDownPos.y) > 10) {
-        pointerMoved = true;
-      }
-
-      if (draggedEntity) {
-        const { hw, hh } = getRotatedHalfExtents(draggedEntity);
-        const pad = state.edgePadding;
-        draggedEntity.x = Math.max(hw + pad, Math.min(viewW - hw - pad, px + dragOffsetX));
-        draggedEntity.y = Math.max(hh + pad, Math.min(viewH - hh - pad, py + dragOffsetY));
-
-        const now = performance.now();
-        pointerHistory.push({ x: px, y: py, t: now });
-        while (pointerHistory.length > 5 && now - pointerHistory[0].t > 90) {
-          pointerHistory.shift();
-        }
-      } else if (magnetPoint) {
-        magnetPoint.x = px;
-        magnetPoint.y = py;
-      }
-    });
-
-    function releasePointer(e) {
-      // Проверка двойного тапа (если палец не тащил объект)
-      if (!pointerMoved && pointerDownPos && e && typeof e.clientX === "number") {
-        const now = performance.now();
-        const dist = Math.hypot(e.clientX - lastTapX, e.clientY - lastTapY);
-        if (now - lastTapTime < 320 && dist < 45) {
-          toggleUIByDoubleTap();
-          lastTapTime = 0;
-        } else {
-          lastTapTime = now;
-          lastTapX = e.clientX;
-          lastTapY = e.clientY;
-        }
-      }
-      pointerDownPos = null;
-
-      if (draggedEntity) {
-        if (pointerHistory.length >= 2) {
-          const first = pointerHistory[0];
-          const last = pointerHistory[pointerHistory.length - 1];
-          const dt = Math.max(12, last.t - first.t);
-          let vx = ((last.x - first.x) / dt) * 16;
-          let vy = ((last.y - first.y) / dt) * 16;
-          const spd = Math.hypot(vx, vy);
-
-          if (spd > 1.2) {
-            const clamped = Math.min(spd, 24);
-            vx = (vx / spd) * clamped;
-            vy = (vy / spd) * clamped;
-            const spin = (vx * 0.012) + ((Math.random() - 0.5) * 0.04);
-            triggerBoost(draggedEntity, vx, vy, spin);
-          } else {
-            const a = Math.random() * Math.PI * 2;
-            draggedEntity.vx = Math.cos(a) * BASE_SPEED;
-            draggedEntity.vy = Math.sin(a) * BASE_SPEED;
-            draggedEntity.av = (Math.random() - 0.5) * 0.025;
-          }
-        } else {
-          const a = Math.random() * Math.PI * 2;
-          draggedEntity.vx = Math.cos(a) * BASE_SPEED;
-          draggedEntity.vy = Math.sin(a) * BASE_SPEED;
-          draggedEntity.av = (Math.random() - 0.5) * 0.025;
-        }
-        draggedEntity = null;
-        pointerHistory = [];
-      }
-
-      if (magnetPoint) {
-        if (pointerMoved) {
-          for (const ent of entities) {
-            const dx = ent.x - magnetPoint.x;
-            const dy = ent.y - magnetPoint.y;
-            const dist = Math.max(20, Math.hypot(dx, dy));
-            if (dist < 260) {
-              const impulse = 7.5 + Math.random() * 4.5;
-              triggerBoost(
-                ent,
-                (dx / dist) * impulse,
-                (dy / dist) * impulse,
-                (Math.random() - 0.5) * 0.14
-              );
-            }
-          }
-        }
-        magnetPoint = null;
-      }
-    }
-
-    window.addEventListener("pointerup", releasePointer);
-    window.addEventListener("pointercancel", releasePointer);
-
-    // --- Встряхивание телефона ---
-    let lastShakeTime = 0;
-    window.addEventListener("devicemotion", (e) => {
-      const acc = e.accelerationIncludingGravity || e.acceleration;
-      if (!acc) return;
-      const mag = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
-      const now = performance.now();
-      if (mag > 22 && now - lastShakeTime > 650) {
-        lastShakeTime = now;
-        for (const ent of entities) {
-          if (ent === draggedEntity) continue;
-          const a = Math.random() * Math.PI * 2;
-          const spd = 11 + Math.random() * 8;
-          triggerBoost(
-            ent,
-            Math.cos(a) * spd,
-            Math.sin(a) * spd,
-            (Math.random() - 0.5) * 0.22
-          );
-        }
-        triggerVibe([state.vibeMs, 40, state.vibeMs]);
-      }
-    });
-
-    // --- Главный цикл физики и отрисовки ---
-    function stepPhysics() {
-      const pad = state.edgePadding;
-
-      for (const ent of entities) {
-        if (ent === draggedEntity) continue;
-
-        if (magnetPoint && state.magnetEnabled && pointerMoved) {
-          const dx = magnetPoint.x - ent.x;
-          const dy = magnetPoint.y - ent.y;
-          const dist = Math.max(18, Math.hypot(dx, dy));
-          ent.vx += (dx / dist) * 0.42;
-          ent.vy += (dy / dist) * 0.42;
-          ent.vx *= 0.94;
-          ent.vy *= 0.94;
-        } else {
-          const spd = Math.hypot(ent.vx, ent.vy);
-          if (spd > BASE_SPEED) {
-            const nextSpd = Math.max(BASE_SPEED, spd * 0.986);
-            ent.vx = (ent.vx / spd) * nextSpd;
-            ent.vy = (ent.vy / spd) * nextSpd;
-          } else if (spd < BASE_SPEED && spd > 0.01) {
-            ent.vx = (ent.vx / spd) * BASE_SPEED;
-            ent.vy = (ent.vy / spd) * BASE_SPEED;
-          }
-
-          if (Math.abs(ent.av) > 0.025) {
-            ent.av *= 0.985;
-          }
-        }
-
-        ent.x += ent.vx;
-        ent.y += ent.vy;
-        ent.angle += ent.av;
-
-        const { hw, hh } = getRotatedHalfExtents(ent);
-        const minX = hw + pad;
-        const maxX = Math.max(minX, viewW - hw - pad);
-        const minY = hh + pad;
-        const maxY = Math.max(minY, viewH - hh - pad);
-
-        let hitX = false;
-        let hitY = false;
-        const activeColor = ent.boostColor || ent.accentColor;
-
-        if (ent.x <= minX) {
-          ent.x = minX;
-          ent.vx = Math.abs(ent.vx);
-          ent.av = (Math.random() - 0.5) * 0.05;
-          hitX = true;
-          addEdgeFlash("left", ent.y, activeColor);
-        } else if (ent.x >= maxX) {
-          ent.x = maxX;
-          ent.vx = -Math.abs(ent.vx);
-          ent.av = (Math.random() - 0.5) * 0.05;
-          hitX = true;
-          addEdgeFlash("right", ent.y, activeColor);
-        }
-
-        if (ent.y <= minY) {
-          ent.y = minY;
-          ent.vy = Math.abs(ent.vy);
-          ent.av = (Math.random() - 0.5) * 0.05;
-          hitY = true;
-          addEdgeFlash("top", ent.x, activeColor);
-        } else if (ent.y >= maxY) {
-          ent.y = maxY;
-          ent.vy = -Math.abs(ent.vy);
-          ent.av = (Math.random() - 0.5) * 0.05;
-          hitY = true;
-          addEdgeFlash("bottom", ent.x, activeColor);
-        }
-
-        if (hitX && hitY) {
-          spawnCornerJackpot(ent.x, ent.y);
-          triggerVibe([state.vibeMs * 1.4, 45, state.vibeMs * 1.4]);
-        } else if (hitX || hitY) {
-          triggerVibe([state.vibeMs]);
-        }
-
-        // Обновление точек шлейфа строго при ускорении
-        const currentSpeed = Math.hypot(ent.vx, ent.vy);
-        if (state.fxEnabled && currentSpeed > BOOST_THRESHOLD) {
-          if (!ent.boostColor) {
-            ent.boostColor = pickUniqueRainbowColor(ent);
-          }
-          ent.trail.push({
-            x: ent.x,
-            y: ent.y,
-            angle: ent.angle,
-            color: ent.boostColor
-          });
-          if (ent.trail.length > 14) ent.trail.shift();
-        } else {
-          ent.boostColor = null;
-          if (ent.trail.length > 0) ent.trail.shift();
-        }
-      }
-
-      // Упругие столкновения между объектами
-      for (let i = 0; i < entities.length; i++) {
-        for (let j = i + 1; j < entities.length; j++) {
-          const a = entities[i];
-          const b = entities[j];
-          const extA = getRotatedHalfExtents(a);
-          const extB = getRotatedHalfExtents(b);
-
-          const dx = b.x - a.x;
-          const dy = b.y - a.y;
-          const overlapX = (extA.hw + extB.hw) * 0.86 - Math.abs(dx);
-          const overlapY = (extA.hh + extB.hh) * 0.86 - Math.abs(dy);
-
-          if (overlapX > 0 && overlapY > 0) {
-            let nx = 0, ny = 0;
-            if (overlapX < overlapY) {
-              nx = dx >= 0 ? 1 : -1;
-              const shift = overlapX * 0.5;
-              if (a !== draggedEntity) a.x -= nx * shift;
-              if (b !== draggedEntity) b.x += nx * shift;
-            } else {
-              ny = dy >= 0 ? 1 : -1;
-              const shift = overlapY * 0.5;
-              if (a !== draggedEntity) a.y -= ny * shift;
-              if (b !== draggedEntity) b.y += ny * shift;
-            }
-
-            const rvx = b.vx - a.vx;
-            const rvy = b.vy - a.vy;
-            const velAlongNormal = rvx * nx + rvy * ny;
-
-            if (velAlongNormal < 0) {
-              const impulse = -1.92 * velAlongNormal * 0.5;
-              const aWasFast = Math.hypot(a.vx, a.vy) > BOOST_THRESHOLD;
-              const bWasFast = Math.hypot(b.vx, b.vy) > BOOST_THRESHOLD;
-
-              if (a !== draggedEntity) {
-                a.vx -= impulse * nx;
-                a.vy -= impulse * ny;
-                a.av += (Math.random() - 0.5) * 0.06;
-              }
-              if (b !== draggedEntity) {
-                b.vx += impulse * nx;
-                b.vy += impulse * ny;
-                b.av += (Math.random() - 0.5) * 0.06;
-              }
-
-              if (aWasFast && b !== draggedEntity) {
-                triggerBoost(b, b.vx, b.vy, b.av);
-              }
-              if (bWasFast && a !== draggedEntity) {
-                triggerBoost(a, a.vx, a.vy, a.av);
-              }
-
-              triggerVibe([Math.max(12, Math.round(state.vibeMs * 0.65))]);
-            }
-          }
-        }
-      }
-    }
-
-    function renderScene() {
-      ctx.fillStyle = "#000000";
-      ctx.fillRect(0, 0, viewW, viewH);
-
-      // 1. Возвращенная анимация шлейфа (мягкий градиентный хвост + полупрозрачные силуэты-фантомы при ускорении)
-      if (state.fxEnabled) {
-        for (const ent of entities) {
-          if (ent.trail.length < 2) continue;
-          const color = ent.boostColor || ent.trail[ent.trail.length - 1].color;
-          const radius = Math.min(ent.baseW, ent.baseH) * 0.42;
-
-          for (let i = 0; i < ent.trail.length; i++) {
-            const pt = ent.trail[i];
-            const ratio = (i + 1) / ent.trail.length;
-
-            // Светящийся мягкий след
-            ctx.save();
-            const grad = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, radius * (0.4 + 0.6 * ratio));
-            grad.addColorStop(0, color);
-            grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-            ctx.globalAlpha = ratio * 0.34;
-            ctx.fillStyle = grad;
-            ctx.beginPath();
-            ctx.arc(pt.x, pt.y, radius * (0.4 + 0.6 * ratio), 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-
-            // Полупрозрачный силуэт-фантом персонажа
-            if (ent.kind === "sprite" && i % 2 === 0) {
-              ctx.save();
-              ctx.translate(pt.x, pt.y);
-              ctx.rotate(pt.angle);
-              ctx.globalAlpha = ratio * 0.22;
-              ctx.drawImage(ent.img, -ent.baseW * 0.5, -ent.baseH * 0.5, ent.baseW, ent.baseH);
-              ctx.restore();
-            }
-          }
-        }
-      }
-
-      // 2. Возвращенная анимация вспышек рамки (градиентное свечение вдоль края экрана)
-      for (let i = edgeFlashes.length - 1; i >= 0; i--) {
-        const f = edgeFlashes[i];
-        f.life -= 0.055;
-        if (f.life <= 0) {
-          edgeFlashes.splice(i, 1);
-          continue;
-        }
-        ctx.save();
-        const span = 90;
-        let grad;
-        if (f.side === "left") {
-          grad = ctx.createLinearGradient(0, f.pos - span, 0, f.pos + span);
-          grad.addColorStop(0, "rgba(0,0,0,0)");
-          grad.addColorStop(0.5, f.color);
-          grad.addColorStop(1, "rgba(0,0,0,0)");
-          ctx.strokeStyle = grad;
-          ctx.shadowColor = f.color;
-          ctx.shadowBlur = 18;
-          ctx.globalAlpha = f.life;
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.moveTo(1.5, Math.max(0, f.pos - span));
-          ctx.lineTo(1.5, Math.min(viewH, f.pos + span));
-          ctx.stroke();
-        } else if (f.side === "right") {
-          grad = ctx.createLinearGradient(0, f.pos - span, 0, f.pos + span);
-          grad.addColorStop(0, "rgba(0,0,0,0)");
-          grad.addColorStop(0.5, f.color);
-          grad.addColorStop(1, "rgba(0,0,0,0)");
-          ctx.strokeStyle = grad;
-          ctx.shadowColor = f.color;
-          ctx.shadowBlur = 18;
-          ctx.globalAlpha = f.life;
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.moveTo(viewW - 1.5, Math.max(0, f.pos - span));
-          ctx.lineTo(viewW - 1.5, Math.min(viewH, f.pos + span));
-          ctx.stroke();
-        } else if (f.side === "top") {
-          grad = ctx.createLinearGradient(f.pos - span, 0, f.pos + span, 0);
-          grad.addColorStop(0, "rgba(0,0,0,0)");
-          grad.addColorStop(0.5, f.color);
-          grad.addColorStop(1, "rgba(0,0,0,0)");
-          ctx.strokeStyle = grad;
-          ctx.shadowColor = f.color;
-          ctx.shadowBlur = 18;
-          ctx.globalAlpha = f.life;
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.moveTo(Math.max(0, f.pos - span), 1.5);
-          ctx.lineTo(Math.min(viewW, f.pos + span), 1.5);
-          ctx.stroke();
-        } else if (f.side === "bottom") {
-          grad = ctx.createLinearGradient(f.pos - span, 0, f.pos + span, 0);
-          grad.addColorStop(0, "rgba(0,0,0,0)");
-          grad.addColorStop(0.5, f.color);
-          grad.addColorStop(1, "rgba(0,0,0,0)");
-          ctx.strokeStyle = grad;
-          ctx.shadowColor = f.color;
-          ctx.shadowBlur = 18;
-          ctx.globalAlpha = f.life;
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.moveTo(Math.max(0, f.pos - span), viewH - 1.5);
-          ctx.lineTo(Math.min(viewW, f.pos + span), viewH - 1.5);
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-
-      // 3. Искры углового джекпота
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const sp = sparks[i];
-        sp.x += sp.vx;
-        sp.y += sp.vy;
-        sp.vx *= 0.94;
-        sp.vy *= 0.94;
-        sp.life -= 0.03;
-        if (sp.life <= 0) {
-          sparks.splice(i, 1);
-          continue;
-        }
-        ctx.save();
-        ctx.fillStyle = sp.color;
-        ctx.shadowColor = sp.color;
-        ctx.shadowBlur = 8;
-        ctx.globalAlpha = sp.life;
-        ctx.beginPath();
-        ctx.arc(sp.x, sp.y, 2.5 * sp.life + 0.8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-
-      // 4. Отрисовка персонажей и позиция подвижных часов
-      for (const ent of entities) {
-        if (ent.kind === "sprite") {
-          ctx.save();
-          ctx.translate(ent.x, ent.y);
-          ctx.rotate(ent.angle);
-          ctx.drawImage(ent.img, -ent.baseW * 0.5, -ent.baseH * 0.5, ent.baseW, ent.baseH);
-          ctx.restore();
-        } else if (ent.kind === "clock") {
-          clockLayer.style.transform = `translate(${ent.x - ent.baseW * 0.5}px, ${ent.y - ent.baseH * 0.5}px) rotate(${ent.angle}rad)`;
-        }
-      }
-    }
-
-    function loop() {
-      stepPhysics();
-      renderScene();
-      requestAnimationFrame(loop);
-    }
-
-    // --- Меню настроек ---
-    const settingsPanel = document.getElementById("settings-panel");
-    const flockStrip = document.getElementById("flock-strip");
-
-    function renderFlockStrip() {
-      flockStrip.innerHTML = "";
-      state.items.forEach((item, idx) => {
-        const card = document.createElement("div");
-        card.className = "flock-item";
-        const img = document.createElement("img");
-        img.src = item.type === "preset" ? createPresetDataUrl(item.value) : item.value;
-        card.appendChild(img);
-
-        if (state.items.length > 1) {
-          const rm = document.createElement("button");
-          rm.className = "flock-remove";
-          rm.textContent = "×";
-          rm.onclick = () => {
-            state.items.splice(idx, 1);
-            saveState();
-            rebuildEntities();
-          };
-          card.appendChild(rm);
-        }
-        flockStrip.appendChild(card);
-      });
-    }
-
-    document.getElementById("btn-settings").onclick = () => {
-      settingsPanel.classList.add("open");
-      clearTimeout(uiHideTimer);
-      syncControlsFromState();
-    };
-
-    document.getElementById("btn-close-settings").onclick = () => {
-      settingsPanel.classList.remove("open");
-      uiControls.classList.remove("visible");
-    };
-
-    document.getElementById("btn-fullscreen").onclick = async () => {
-      try {
-        if (!document.fullscreenElement) {
-          await document.documentElement.requestFullscreen();
-        } else {
-          await document.exitFullscreen();
-        }
-      } catch {}
-    };
-
-    document.querySelectorAll(".preset-btn").forEach((btn) => {
-      btn.onclick = () => {
-        if (state.items.length >= MAX_FLOCK) {
-          state.items.shift();
-        }
-        state.items.push({ type: "preset", value: btn.dataset.preset });
-        saveState();
-        rebuildEntities();
+        } catch (e) {}
+        if (!found) { minX = 0; minY = 0; maxX = w - 1; maxY = h - 1; }
+        const trimW = Math.max(1, maxX - minX + 1);
+        const trimH = Math.max(1, maxY - minY + 1);
+        const out = document.createElement('canvas');
+        out.width = trimW; out.height = trimH;
+        out.getContext('2d').drawImage(c, minX, minY, trimW, trimH, 0, 0, trimW, trimH);
+        const trimmed = new Image();
+        trimmed.onload = () => resolve(trimmed);
+        trimmed.src = out.toDataURL('image/png');
       };
+      img.src = src;
     });
+  }
 
-    document.getElementById("file-input").addEventListener("change", async (e) => {
-      const files = Array.from(e.target.files || []);
-      if (!files.length) return;
-      for (const file of files) {
-        const compressed = await compressUploadedFile(file);
-        if (state.items.length >= MAX_FLOCK) {
-          state.items.shift();
-        }
-        state.items.push({ type: "custom", value: compressed });
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d');
+  let W = window.innerWidth, H = window.innerHeight, DPR = Math.min(2, window.devicePixelRatio || 1);
+
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = W * DPR; canvas.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const BASE_SPEED = 2.3;
+  const BOOST_THRESHOLD = 3.4;
+  let entities = [];
+  let edgeFlashes = [];
+  let sparks = [];
+
+  const clockObj = {
+    x: W / 2, y: H / 2,
+    vx: 2.1, vy: 1.7,
+    angle: 0, vAngle: 0.012,
+    w: 210, h: 74,
+    offsetX: 0, offsetY: 0,
+    boostColor: null,
+    ghosts: []
+  };
+
+  setInterval(() => {
+    if (state.clockMode === 'static') {
+      clockObj.offsetX = (Math.random() - 0.5) * 28;
+      clockObj.offsetY = (Math.random() - 0.5) * 28;
+    }
+  }, 25000);
+
+  let batteryLevel = null;
+  if (navigator.getBattery) {
+    navigator.getBattery().then(b => {
+      batteryLevel = Math.round(b.level * 100);
+      b.addEventListener('levelchange', () => batteryLevel = Math.round(b.level * 100));
+    }).catch(() => {});
+  }
+
+  function pickUniqueRainbowColor(excludeEntity) {
+    const used = new Set();
+    entities.forEach(e => { if (e !== excludeEntity && e.boostColor) used.add(e.boostColor); });
+    if (clockObj !== excludeEntity && clockObj.boostColor) used.add(clockObj.boostColor);
+    const avail = RAINBOW.filter(c => !used.has(c));
+    const pool = avail.length ? avail : RAINBOW;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function getRotatedHalfExtents(w, h, angle) {
+    const cos = Math.abs(Math.cos(angle));
+    const sin = Math.abs(Math.sin(angle));
+    return { hw: (w * cos + h * sin) / 2, hh: (w * sin + h * cos) / 2 };
+  }
+
+  function addEdgeFlash(side, pos, color) {
+    if (!state.fxOn) return;
+    edgeFlashes.push({ side, pos, color: color || '#00e5ff', alpha: 1 });
+  }
+
+  function spawnCornerSparks(x, y) {
+    if (!state.fxOn) return;
+    for (let i = 0; i < 24; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 2 + Math.random() * 6;
+      sparks.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: 1, color: RAINBOW[i % RAINBOW.length] });
+    }
+  }
+
+  async function addCharacterToRoster(item) {
+    const maxAllowed = state.isPro ? 6 : 2;
+    if (state.roster.length >= maxAllowed) {
+      if (!state.isPro) openPaywall();
+      return;
+    }
+    const img = await loadEntityImage(item.src);
+    const id = Date.now() + Math.random();
+    state.roster.push({ id, name: item.name, src: item.src });
+    const angle = Math.random() * Math.PI * 2;
+    entities.push({
+      id, img,
+      x: W * (0.25 + Math.random() * 0.5),
+      y: H * (0.25 + Math.random() * 0.5),
+      vx: Math.cos(angle) * BASE_SPEED,
+      vy: Math.sin(angle) * BASE_SPEED,
+      angle: 0,
+      vAngle: (Math.random() - 0.5) * 0.03,
+      boostColor: null,
+      ghosts: []
+    });
+    renderSettingsUI();
+  }
+
+  function removeCharacter(id) {
+    state.roster = state.roster.filter(r => r.id !== id);
+    entities = entities.filter(e => e.id !== id);
+    renderSettingsUI();
+  }
+
+  let draggedObj = null;
+  let dragLastX = 0, dragLastY = 0, dragVX = 0, dragVY = 0;
+  let lastTapTime = 0, hudTimer = null;
+
+  function showHudTemporarily() {
+    const hud = document.getElementById('hud-controls');
+    hud.classList.add('visible');
+    clearTimeout(hudTimer);
+    hudTimer = setTimeout(() => {
+      if (!document.getElementById('drawer').classList.contains('open')) {
+        hud.classList.remove('visible');
       }
-      e.target.value = "";
-      saveState();
-      rebuildEntities();
-    });
+    }, 4500);
+  }
 
-    function syncControlsFromState() {
-      document.getElementById("opt-clock-visible").checked = state.clockVisible;
-      document.getElementById("opt-clock-meta").checked = state.clockMeta;
-      document.getElementById("opt-size").value = state.size;
-      document.getElementById("val-size").textContent = state.size;
-      document.getElementById("opt-padding").value = state.edgePadding;
-      document.getElementById("val-padding").textContent = state.edgePadding;
-      document.getElementById("opt-vibe").value = state.vibeMs;
-      document.getElementById("val-vibe").textContent = state.vibeMs;
-      document.getElementById("opt-fx").checked = state.fxEnabled;
-      document.getElementById("opt-magnet").checked = state.magnetEnabled;
+  canvas.addEventListener('pointerdown', (e) => {
+    ensureAudio();
+    const now = Date.now();
+    if (now - lastTapTime < 320) {
+      showHudTemporarily();
+    }
+    lastTapTime = now;
 
-      document.querySelectorAll("#clock-mode-seg .seg-btn").forEach((b) => {
-        b.classList.toggle("active", b.dataset.mode === state.clockMode);
+    const px = e.clientX, py = e.clientY;
+    const allTargets = [...entities];
+    if (state.showClock && state.clockMode === 'dynamic') allTargets.push(clockObj);
+
+    for (let i = allTargets.length - 1; i >= 0; i--) {
+      const obj = allTargets[i];
+      const rad = obj === clockObj ? 95 : state.objSize * 0.65;
+      if (Math.hypot(px - obj.x, py - obj.y) <= rad) {
+        draggedObj = obj;
+        dragLastX = px; dragLastY = py; dragVX = 0; dragVY = 0;
+        obj.vx = 0; obj.vy = 0;
+        return;
+      }
+    }
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!draggedObj) return;
+    dragVX = e.clientX - dragLastX;
+    dragVY = e.clientY - dragLastY;
+    draggedObj.x = e.clientX;
+    draggedObj.y = e.clientY;
+    dragLastX = e.clientX;
+    dragLastY = e.clientY;
+  });
+
+  window.addEventListener('pointerup', () => {
+    if (!draggedObj) return;
+    const throwSpeed = Math.hypot(dragVX, dragVY);
+    if (throwSpeed > 1.5) {
+      draggedObj.vx = Math.max(-24, Math.min(24, dragVX * 0.85));
+      draggedObj.vy = Math.max(-24, Math.min(24, dragVY * 0.85));
+      draggedObj.vAngle = (Math.random() - 0.5) * 0.16;
+      if (Math.hypot(draggedObj.vx, draggedObj.vy) > BOOST_THRESHOLD) {
+        draggedObj.boostColor = pickUniqueRainbowColor(draggedObj);
+      }
+    } else {
+      const a = Math.random() * Math.PI * 2;
+      draggedObj.vx = Math.cos(a) * BASE_SPEED;
+      draggedObj.vy = Math.sin(a) * BASE_SPEED;
+    }
+    draggedObj = null;
+  });
+
+  let lastShake = 0;
+  window.addEventListener('devicemotion', (e) => {
+    const acc = e.accelerationIncludingGravity;
+    if (!acc) return;
+    const mag = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
+    if (mag > 22 && Date.now() - lastShake > 700) {
+      lastShake = Date.now();
+      const all = [...entities];
+      if (state.showClock && state.clockMode === 'dynamic') all.push(clockObj);
+      all.forEach(obj => {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 11 + Math.random() * 7;
+        obj.vx = Math.cos(a) * spd;
+        obj.vy = Math.sin(a) * spd;
+        obj.vAngle = (Math.random() - 0.5) * 0.2;
+        obj.boostColor = pickUniqueRainbowColor(obj);
       });
+      triggerVibrate(40);
     }
+  });
 
-    document.getElementById("opt-clock-visible").onchange = (e) => {
-      state.clockVisible = e.target.checked;
-      saveState();
-      applyClockModeUI();
-    };
+  function getObjDimensions(obj) {
+    if (obj === clockObj) return { w: clockObj.w, h: clockObj.h };
+    const ratio = (obj.img.naturalWidth || 1) / (obj.img.naturalHeight || 1);
+    if (ratio >= 1) return { w: state.objSize, h: state.objSize / ratio };
+    return { w: state.objSize * ratio, h: state.objSize };
+  }
 
-    document.querySelectorAll("#clock-mode-seg .seg-btn").forEach((btn) => {
-      btn.onclick = () => {
-        state.clockMode = btn.dataset.mode;
-        saveState();
-        syncControlsFromState();
-        applyClockModeUI();
-      };
-    });
+  function updatePhysics() {
+    const activeList = [...entities];
+    if (state.showClock && state.clockMode === 'dynamic') activeList.push(clockObj);
 
-    document.getElementById("opt-clock-meta").onchange = (e) => {
-      state.clockMeta = e.target.checked;
-      saveState();
-      updateClockText();
-    };
+    activeList.forEach(obj => {
+      if (obj === draggedObj) return;
+      obj.x += obj.vx;
+      obj.y += obj.vy;
+      obj.angle += obj.vAngle;
 
-    document.getElementById("opt-size").oninput = (e) => {
-      state.size = Number(e.target.value);
-      document.getElementById("val-size").textContent = state.size;
-      saveState();
-      updateSpriteSizes();
-    };
+      const spd = Math.hypot(obj.vx, obj.vy);
+      if (spd > BASE_SPEED) {
+        const nextSpd = Math.max(BASE_SPEED, spd * 0.986);
+        obj.vx = (obj.vx / spd) * nextSpd;
+        obj.vy = (obj.vy / spd) * nextSpd;
+        if (nextSpd <= BOOST_THRESHOLD) obj.boostColor = null;
+      } else if (spd < BASE_SPEED && spd > 0.01) {
+        obj.vx = (obj.vx / spd) * BASE_SPEED;
+        obj.vy = (obj.vy / spd) * BASE_SPEED;
+      }
 
-    document.getElementById("opt-padding").oninput = (e) => {
-      state.edgePadding = Number(e.target.value);
-      document.getElementById("val-padding").textContent = state.edgePadding;
-      saveState();
-    };
+      if (Math.abs(obj.vAngle) > 0.018) obj.vAngle *= 0.985;
 
-    document.getElementById("opt-vibe").oninput = (e) => {
-      state.vibeMs = Number(e.target.value);
-      document.getElementById("val-vibe").textContent = state.vibeMs;
-      saveState();
-      if (state.vibeMs > 0) triggerVibe([state.vibeMs]);
-    };
+      if (state.fxOn && obj.boostColor && spd > BOOST_THRESHOLD) {
+        obj.ghosts.push({ x: obj.x, y: obj.y, angle: obj.angle, alpha: 0.45, color: obj.boostColor });
+        if (obj.ghosts.length > 9) obj.ghosts.shift();
+      } else if (obj.ghosts.length) {
+        obj.ghosts.shift();
+      }
 
-    document.getElementById("opt-fx").onchange = (e) => {
-      state.fxEnabled = e.target.checked;
-      saveState();
-    };
+      const dim = getObjDimensions(obj);
+      const { hw, hh } = getRotatedHalfExtents(dim.w, dim.h, obj.angle);
+      const pad = state.edgePad;
+      let hitX = false, hitY = false;
 
-    document.getElementById("opt-magnet").onchange = (e) => {
-      state.magnetEnabled = e.target.checked;
-      saveState();
-    };
+      if (obj.x - hw < pad) { obj.x = pad + hw; obj.vx = Math.abs(obj.vx); hitX = true; addEdgeFlash('left', obj.y, obj.boostColor); }
+      else if (obj.x + hw > W - pad) { obj.x = W - pad - hw; obj.vx = -Math.abs(obj.vx); hitX = true; addEdgeFlash('right', obj.y, obj.boostColor); }
 
-    async function requestWakeLock() {
-      try {
-        if ("wakeLock" in navigator) {
-          await navigator.wakeLock.request("screen");
+      if (obj.y - hh < pad) { obj.y = pad + hh; obj.vy = Math.abs(obj.vy); hitY = true; addEdgeFlash('top', obj.x, obj.boostColor); }
+      else if (obj.y + hh > H - pad) { obj.y = H - pad - hh; obj.vy = -Math.abs(obj.vy); hitY = true; addEdgeFlash('bottom', obj.x, obj.boostColor); }
+
+      if (hitX || hitY) {
+        obj.vAngle = (Math.random() - 0.5) * 0.05;
+        const isCorner = hitX && hitY;
+        if (isCorner) {
+          spawnCornerSparks(obj.x, obj.y);
+          triggerVibrate([35, 45, 55]);
+          playHitSound(1, true);
+        } else {
+          triggerVibrate(state.vibrateMs);
+          playHitSound(Math.min(1, spd / 12), false);
         }
-      } catch {}
-    }
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") requestWakeLock();
+      }
     });
 
-    // Старт (кнопки изначально скрыты, вызываются двойным тапом)
-    updateClockText();
-    updateStaticClockShift();
-    syncControlsFromState();
-    rebuildEntities().then(() => {
-      requestWakeLock();
-      requestAnimationFrame(loop);
+    for (let i = 0; i < activeList.length; i++) {
+      for (let j = i + 1; j < activeList.length; j++) {
+        const a = activeList[i], b = activeList[j];
+        const da = getObjDimensions(a), db = getObjDimensions(b);
+        const rA = Math.min(da.w, da.h) * 0.46;
+        const rB = Math.min(db.w, db.h) * 0.46;
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = rA + rB;
+
+        if (dist > 0 && dist < minDist) {
+          const nx = dx / dist, ny = dy / dist;
+          const overlap = (minDist - dist) / 2;
+          if (a !== draggedObj) { a.x -= nx * overlap; a.y -= ny * overlap; }
+          if (b !== draggedObj) { b.x += nx * overlap; b.y += ny * overlap; }
+
+          const dvx = b.vx - a.vx, dvy = b.vy - a.vy;
+          const dot = dvx * nx + dvy * ny;
+          if (dot < 0) {
+            a.vx += dot * nx; a.vy += dot * ny;
+            b.vx -= dot * nx; b.vy -= dot * ny;
+
+            const spdA = Math.hypot(a.vx, a.vy), spdB = Math.hypot(b.vx, b.vy);
+            if (spdA > BOOST_THRESHOLD && !a.boostColor) a.boostColor = pickUniqueRainbowColor(a);
+            if (spdB > BOOST_THRESHOLD && !b.boostColor) b.boostColor = pickUniqueRainbowColor(b);
+
+            triggerVibrate(Math.round(state.vibrateMs * 0.7));
+            playHitSound(Math.min(1, Math.max(spdA, spdB) / 10), false);
+          }
+        }
+      }
+    }
+  }
+
+  function formatClockStrings() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const days = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+    const months = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+    let meta = `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]}`;
+    if (batteryLevel !== null) meta += ` • ⚡${batteryLevel}%`;
+    return { timeStr: `${hh}:${mm}`, metaStr: meta };
+  }
+
+  function drawClockAt(x, y, angle, alphaOverride) {
+    const { timeStr, metaStr } = formatClockStrings();
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.globalAlpha = alphaOverride !== undefined ? alphaOverride : state.clockAlpha;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    ctx.font = '300 54px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    const timeY = state.showMeta ? -10 : 0;
+    ctx.fillText(timeStr, 0, timeY);
+    clockObj.w = Math.max(150, ctx.measureText(timeStr).width + 16);
+    clockObj.h = state.showMeta ? 78 : 54;
+
+    if (state.showMeta) {
+      ctx.font = '400 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillStyle = '#aaaaaa';
+      ctx.fillText(metaStr, 0, 26);
+    }
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, W, H);
+
+    for (let i = edgeFlashes.length - 1; i >= 0; i--) {
+      const f = edgeFlashes[i];
+      ctx.save();
+      ctx.globalAlpha = f.alpha * 0.85;
+      let grad;
+      if (f.side === 'left') grad = ctx.createRadialGradient(0, f.pos, 2, 0, f.pos, 110);
+      else if (f.side === 'right') grad = ctx.createRadialGradient(W, f.pos, 2, W, f.pos, 110);
+      else if (f.side === 'top') grad = ctx.createRadialGradient(f.pos, 0, 2, f.pos, 0, 110);
+      else grad = ctx.createRadialGradient(f.pos, H, 2, f.pos, H, 110);
+      grad.addColorStop(0, f.color);
+      grad.addColorStop(1, 'transparent');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+      f.alpha -= 0.055;
+      if (f.alpha <= 0) edgeFlashes.splice(i, 1);
+    }
+
+    if (state.showClock && state.clockMode === 'static') {
+      drawClockAt(W / 2 + clockObj.offsetX, H / 2 + clockObj.offsetY, 0);
+    }
+
+    entities.forEach(obj => {
+      const dim = getObjDimensions(obj);
+      obj.ghosts.forEach((g, idx) => {
+        const ratio = (idx + 1) / obj.ghosts.length;
+        ctx.save();
+        ctx.translate(g.x, g.y);
+        ctx.rotate(g.angle);
+        ctx.globalAlpha = ratio * 0.28;
+        ctx.shadowColor = g.color;
+        ctx.shadowBlur = 18;
+        ctx.drawImage(obj.img, -dim.w / 2, -dim.h / 2, dim.w, dim.h);
+        ctx.restore();
+      });
+
+      ctx.save();
+      ctx.translate(obj.x, obj.y);
+      ctx.rotate(obj.angle);
+      if (obj.boostColor && state.fxOn) {
+        ctx.shadowColor = obj.boostColor;
+        ctx.shadowBlur = 22;
+      }
+      ctx.drawImage(obj.img, -dim.w / 2, -dim.h / 2, dim.w, dim.h);
+      ctx.restore();
     });
-  </script>
+
+    if (state.showClock && state.clockMode === 'dynamic') {
+      clockObj.ghosts.forEach((g, idx) => {
+        const ratio = (idx + 1) / clockObj.ghosts.length;
+        ctx.save();
+        ctx.shadowColor = g.color;
+        ctx.shadowBlur = 16;
+        drawClockAt(g.x, g.y, g.angle, ratio * 0.25);
+        ctx.restore();
+      });
+      ctx.save();
+      if (clockObj.boostColor && state.fxOn) {
+        ctx.shadowColor = clockObj.boostColor;
+        ctx.shadowBlur = 20;
+      }
+      drawClockAt(clockObj.x, clockObj.y, clockObj.angle);
+      ctx.restore();
+    }
+
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      ctx.save();
+      ctx.globalAlpha = s.life;
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      s.x += s.vx; s.y += s.vy; s.life -= 0.03;
+      if (s.life <= 0) sparks.splice(i, 1);
+    }
+
+    updatePhysics();
+    requestAnimationFrame(render);
+  }
+
+  const paywall = document.getElementById('paywall');
+  function openPaywall() { paywall.classList.add('open'); }
+  function closePaywall() { paywall.classList.remove('open'); }
+
+  function updateProStatus(pro) {
+    state.isPro = pro;
+    document.getElementById('statusBadge').textContent = pro ? 'PRO ACTIVE' : 'FREE';
+    document.getElementById('rosterMax').textContent = pro ? '6' : '2';
+    document.getElementById('unlockAllHint').style.display = pro ? 'none' : 'inline';
+    document.getElementById('chkDevPro').checked = pro;
+    renderSettingsUI();
+  }
+
+  document.getElementById('btnBuyPro').onclick = () => {
+    if (window.AndroidBridge && window.AndroidBridge.purchasePro) {
+      window.AndroidBridge.purchasePro();
+    } else {
+      localStorage.setItem('oled_pro_perm', '1');
+      updateProStatus(true);
+      closePaywall();
+    }
+  };
+
+  document.getElementById('btnWatchAd').onclick = () => {
+    if (window.AndroidBridge && window.AndroidBridge.showRewardedAd) {
+      window.AndroidBridge.showRewardedAd();
+    } else {
+      localStorage.setItem('oled_pro_temp', String(Date.now() + 24 * 3600 * 1000));
+      updateProStatus(true);
+      closePaywall();
+    }
+  };
+  document.getElementById('btnClosePaywall').onclick = closePaywall;
+
+  window.onNativeProUnlocked = () => {
+    localStorage.setItem('oled_pro_perm', '1');
+    updateProStatus(true);
+    closePaywall();
+  };
+
+  function renderSettingsUI() {
+    document.getElementById('rosterCount').textContent = state.roster.length;
+    const strip = document.getElementById('rosterStrip');
+    strip.innerHTML = '';
+    state.roster.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'roster-item';
+      div.innerHTML = `<img src="${item.src}"><button class="roster-del">×</button>`;
+      div.querySelector('.roster-del').onclick = () => removeCharacter(item.id);
+      strip.appendChild(div);
+    });
+
+    const grid = document.getElementById('stickerGrid');
+    grid.innerHTML = '';
+    STICKERS.forEach(st => {
+      const src = svgToDataUrl(st.svg);
+      const btn = document.createElement('button');
+      btn.className = 'sticker-btn';
+      btn.innerHTML = `${st.pro && !state.isPro ? '<span class="lock-tag">PRO</span>' : ''}<img src="${src}"><span>${st.name}</span>`;
+      btn.onclick = () => {
+        if (st.pro && !state.isPro) { openPaywall(); return; }
+        addCharacterToRoster({ name: st.name, src });
+      };
+      grid.appendChild(btn);
+    });
+  }
+
+  document.getElementById('fileInput').addEventListener('click', (e) => {
+    if (!state.isPro) { e.preventDefault(); openPaywall(); }
+  });
+  document.getElementById('fileInput').addEventListener('change', (e) => {
+    const files = Array.from(e.target.files || []);
+    files.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = () => addCharacterToRoster({ name: file.name, src: reader.result });
+      reader.readAsDataURL(file);
+    });
+    e.target.value = '';
+  });
+
+  document.querySelectorAll('[data-clockmode]').forEach(btn => {
+    btn.onclick = () => {
+      const mode = btn.dataset.clockmode;
+      if (mode === 'dynamic' && !state.isPro) { openPaywall(); return; }
+      state.clockMode = mode;
+      if (mode === 'dynamic') {
+        clockObj.x = W / 2; clockObj.y = H / 2;
+      }
+      document.querySelectorAll('[data-clockmode]').forEach(b => b.classList.toggle('active', b === btn));
+    };
+  });
+
+  document.querySelectorAll('[data-preset]').forEach(btn => {
+    btn.onclick = async () => {
+      const p = btn.dataset.preset;
+      state.roster = []; entities = [];
+      if (p === 'night') {
+        state.clockMode = 'static'; state.showClock = true; state.clockAlpha = 0.4; state.soundOn = false;
+        await addCharacterToRoster({ name: 'Барашек', src: svgToDataUrl(STICKERS[0].svg) });
+      } else if (p === 'chaos') {
+        state.soundOn = true; state.fxOn = true;
+        const count = state.isPro ? 5 : 2;
+        for (let i = 0; i < count; i++) {
+          const st = STICKERS[i % STICKERS.length];
+          await addCharacterToRoster({ name: st.name, src: svgToDataUrl(st.svg) });
+        }
+        entities.forEach(e => { e.vx *= 2.4; e.vy *= 2.4; e.boostColor = pickUniqueRainbowColor(e); });
+      } else if (p === 'clockfly') {
+        if (!state.isPro) { openPaywall(); return; }
+        state.clockMode = 'dynamic'; state.showClock = true;
+        await addCharacterToRoster({ name: 'DVD', src: svgToDataUrl(STICKERS[1].svg) });
+        await addCharacterToRoster({ name: 'Неон-Кот', src: svgToDataUrl(STICKERS[2].svg) });
+      }
+      document.getElementById('chkSound').checked = state.soundOn;
+      document.getElementById('rngClockAlpha').value = state.clockAlpha;
+      document.querySelectorAll('[data-clockmode]').forEach(b => b.classList.toggle('active', b.dataset.clockmode === state.clockMode));
+    };
+  });
+
+  document.getElementById('chkClock').onchange = e => state.showClock = e.target.checked;
+  document.getElementById('chkMeta').onchange = e => state.showMeta = e.target.checked;
+  document.getElementById('rngClockAlpha').oninput = e => state.clockAlpha = Number(e.target.value);
+  document.getElementById('chkSound').onchange = e => { state.soundOn = e.target.checked; if (state.soundOn) ensureAudio(); };
+  document.getElementById('rngVol').oninput = e => state.volume = Number(e.target.value);
+  document.getElementById('chkFx').onchange = e => state.fxOn = e.target.checked;
+  document.getElementById('rngVib').oninput = e => state.vibrateMs = Number(e.target.value);
+  document.getElementById('rngSize').oninput = e => state.objSize = Number(e.target.value);
+  document.getElementById('rngPad').oninput = e => state.edgePad = Number(e.target.value);
+  document.getElementById('chkDevPro').onchange = e => updateProStatus(e.target.checked);
+
+  document.getElementById('menuBtn').onclick = () => document.getElementById('drawer').classList.add('open');
+  document.getElementById('closeDrawer').onclick = () => {
+    document.getElementById('drawer').classList.remove('open');
+    showHudTemporarily();
+  };
+  document.getElementById('fsBtn').onclick = () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
+  };
+
+  setTimeout(() => { document.getElementById('hintBar').style.opacity = '0'; }, 3500);
+  updateProStatus(state.isPro);
+  addCharacterToRoster({ name: 'Барашек', src: svgToDataUrl(STICKERS[0].svg) });
+  requestAnimationFrame(render);
+})();
+</script>
 </body>
 </html>
