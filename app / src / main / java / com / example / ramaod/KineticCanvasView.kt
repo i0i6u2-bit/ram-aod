@@ -181,7 +181,6 @@ class KineticCanvasView(
         }
         return trimTransparent(bmp)
     }
-
     private fun trimTransparent(src: Bitmap): Bitmap {
         val w = src.width
         val h = src.height
@@ -247,6 +246,7 @@ class KineticCanvasView(
         super.onSizeChanged(w, h, oldw, oldh)
         clockX = w / 2f; clockY = h / 2f
     }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         try {
@@ -257,196 +257,201 @@ class KineticCanvasView(
                 return
             }
 
-        // 1. Edge flashes
-        val fIt = edgeFlashes.iterator()
-        while (fIt.hasNext()) {
-            val f = fIt.next()
-            val fx = when (f.side) { 0 -> 0f; 1 -> w; else -> f.pos }
-            val fy = when (f.side) { 2 -> 0f; 3 -> h; else -> f.pos }
-            flashPaint.shader = RadialGradient(fx, fy, dpToPx(90f), f.color, Color.TRANSPARENT, Shader.TileMode.CLAMP)
-            flashPaint.alpha = (f.alpha * 210).toInt().coerceIn(0, 255)
-            canvas.drawCircle(fx, fy, dpToPx(90f), flashPaint)
-            f.alpha -= 0.055f
-            if (f.alpha <= 0f) fIt.remove()
-        }
-
-        // 2. Magnet field
-        if (magnetActive) {
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = 3f
-            paint.color = Color.argb(90, 0, 229, 255)
-            canvas.drawCircle(magnetX, magnetY, dpToPx(85f), paint)
-            paint.style = Paint.Style.FILL
-        }
-
-        // 3. Static Clock
-        if (showClock && !dynamicClock) {
-            if (System.currentTimeMillis() - lastShiftTime > 25000L) {
-                lastShiftTime = System.currentTimeMillis()
-                clockOffsetX = (Random.nextFloat() - 0.5f) * dpToPx(18f)
-                clockOffsetY = (Random.nextFloat() - 0.5f) * dpToPx(18f)
+            // 1. Edge flashes
+            val fIt = edgeFlashes.iterator()
+            while (fIt.hasNext()) {
+                val f = fIt.next()
+                val fx = when (f.side) { 0 -> 0f; 1 -> w; else -> f.pos }
+                val fy = when (f.side) { 2 -> 0f; 3 -> h; else -> f.pos }
+                flashPaint.shader = RadialGradient(fx, fy, dpToPx(90f), f.color, Color.TRANSPARENT, Shader.TileMode.CLAMP)
+                flashPaint.alpha = (f.alpha * 210).toInt().coerceIn(0, 255)
+                canvas.drawCircle(fx, fy, dpToPx(90f), flashPaint)
+                f.alpha -= 0.055f
+                if (f.alpha <= 0f) fIt.remove()
             }
-            drawClock(canvas, w / 2f + clockOffsetX, h / 2f + clockOffsetY, 0f, 150)
-        }
 
-        // 4. Update & Draw Entities
-        val targetSize = dpToPx(objSizeDp)
-        for (e in entities) {
-            val ratio = e.bitmap.width.toFloat() / e.bitmap.height.toFloat()
-            val ew = if (ratio >= 1f) targetSize else targetSize * ratio
-            val eh = if (ratio >= 1f) targetSize / ratio else targetSize
+            // 2. Magnet field
+            if (magnetActive) {
+                paint.shader = null
+                paint.colorFilter = null
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = 3f
+                paint.color = Color.argb(90, 0, 229, 255)
+                canvas.drawCircle(magnetX, magnetY, dpToPx(85f), paint)
+                paint.style = Paint.Style.FILL
+            }
 
-            if (e !== draggedEntity) {
-                if (magnetActive) {
-                    val dx = magnetX - e.x
-                    val dy = magnetY - e.y
-                    val d = hypot(dx, dy).coerceAtLeast(1f)
-                    e.vx += (dx / d) * 0.65f
-                    e.vy += (dy / d) * 0.65f
-                    e.vx *= 0.94f
-                    e.vy *= 0.94f
+            // 3. Static Clock
+            if (showClock && !dynamicClock) {
+                if (System.currentTimeMillis() - lastShiftTime > 25000L) {
+                    lastShiftTime = System.currentTimeMillis()
+                    clockOffsetX = (Random.nextFloat() - 0.5f) * dpToPx(18f)
+                    clockOffsetY = (Random.nextFloat() - 0.5f) * dpToPx(18f)
                 }
-                e.x += e.vx
-                e.y += e.vy
-                e.angle += e.vAngle
+                drawClock(canvas, w / 2f + clockOffsetX, h / 2f + clockOffsetY, 0f, 150)
+            }
 
-                val spd = hypot(e.vx, e.vy)
-                if (!magnetActive) {
-                    if (spd > baseSpeed) {
-                        val next = max(baseSpeed, spd * 0.986f)
-                        e.vx = (e.vx / spd) * next
-                        e.vy = (e.vy / spd) * next
-                        if (next <= boostThreshold) e.boostColor = null
-                    } else if (spd < baseSpeed && spd > 0.01f) {
-                        e.vx = (e.vx / spd) * baseSpeed
-                        e.vy = (e.vy / spd) * baseSpeed
+            // 4. Update & Draw Entities
+            val targetSize = dpToPx(objSizeDp)
+            for (e in entities) {
+                val ratio = e.bitmap.width.toFloat() / e.bitmap.height.toFloat()
+                val ew = if (ratio >= 1f) targetSize else targetSize * ratio
+                val eh = if (ratio >= 1f) targetSize / ratio else targetSize
+
+                if (e !== draggedEntity) {
+                    if (magnetActive) {
+                        val dx = magnetX - e.x
+                        val dy = magnetY - e.y
+                        val d = hypot(dx, dy).coerceAtLeast(1f)
+                        e.vx += (dx / d) * 0.65f
+                        e.vy += (dy / d) * 0.65f
+                        e.vx *= 0.94f
+                        e.vy *= 0.94f
+                    }
+                    e.x += e.vx
+                    e.y += e.vy
+                    e.angle += e.vAngle
+
+                    val spd = hypot(e.vx, e.vy)
+                    if (!magnetActive) {
+                        if (spd > baseSpeed) {
+                            val next = max(baseSpeed, spd * 0.986f)
+                            e.vx = (e.vx / spd) * next
+                            e.vy = (e.vy / spd) * next
+                            if (next <= boostThreshold) e.boostColor = null
+                        } else if (spd < baseSpeed && spd > 0.01f) {
+                            e.vx = (e.vx / spd) * baseSpeed
+                            e.vy = (e.vy / spd) * baseSpeed
+                        }
+                    }
+
+                    val rad = Math.toRadians(e.angle.toDouble())
+                    val cosA = abs(cos(rad)).toFloat()
+                    val sinA = abs(sin(rad)).toFloat()
+                    val hw = (ew * cosA + eh * sinA) / 2f
+                    val hh = (ew * sinA + eh * cosA) / 2f
+
+                    var hitX = false
+                    var hitY = false
+                    if (e.x - hw < edgePadPx) { e.x = edgePadPx + hw; e.vx = abs(e.vx); hitX = true; addFlash(0, e.y, e.boostColor) }
+                    else if (e.x + hw > w - edgePadPx) { e.x = w - edgePadPx - hw; e.vx = -abs(e.vx); hitX = true; addFlash(1, e.y, e.boostColor) }
+
+                    if (e.y - hh < edgePadPx) { e.y = edgePadPx + hh; e.vy = abs(e.vy); hitY = true; addFlash(2, e.x, e.boostColor) }
+                    else if (e.y + hh > h - edgePadPx) { e.y = h - edgePadPx - hh; e.vy = -abs(e.vy); hitY = true; addFlash(3, e.x, e.boostColor) }
+
+                    if (hitX || hitY) {
+                        e.vAngle = (Random.nextFloat() - 0.5f) * 3.5f
+                        if (hitX && hitY) {
+                            spawnSparks(e.x, e.y)
+                            doVibrate(vibrateMs * 2)
+                        } else {
+                            doVibrate(vibrateMs)
+                        }
                     }
                 }
+                val spdNow = hypot(e.vx, e.vy)
+                if (fxEnabled && e.boostColor != null && spdNow > boostThreshold) {
+                    e.ghosts.add(Ghost(e.x, e.y, e.angle, e.boostColor!!))
+                    if (e.ghosts.size > 9) e.ghosts.removeAt(0)
+                } else if (e.ghosts.isNotEmpty()) {
+                    e.ghosts.removeAt(0)
+                }
 
-                val rad = Math.toRadians(e.angle.toDouble())
-                val cosA = abs(cos(rad)).toFloat()
-                val sinA = abs(sin(rad)).toFloat()
-                val hw = (ew * cosA + eh * sinA) / 2f
-                val hh = (ew * sinA + eh * cosA) / 2f
+                paint.shader = null
+                for (i in e.ghosts.indices) {
+                    val g = e.ghosts[i]
+                    paint.alpha = (((i + 1).toFloat() / e.ghosts.size) * 85).toInt()
+                    paint.colorFilter = PorterDuffColorFilter(g.color, PorterDuff.Mode.SRC_ATOP)
+                    drawRotatedBitmap(canvas, e.bitmap, g.x, g.y, ew, eh, g.angle, paint)
+                }
 
-                var hitX = false
-                var hitY = false
-                if (e.x - hw < edgePadPx) { e.x = edgePadPx + hw; e.vx = abs(e.vx); hitX = true; addFlash(0, e.y, e.boostColor) }
-                else if (e.x + hw > w - edgePadPx) { e.x = w - edgePadPx - hw; e.vx = -abs(e.vx); hitX = true; addFlash(1, e.y, e.boostColor) }
+                paint.alpha = 255
+                paint.colorFilter = null
+                drawRotatedBitmap(canvas, e.bitmap, e.x, e.y, ew, eh, e.angle, paint)
+            }
 
-                if (e.y - hh < edgePadPx) { e.y = edgePadPx + hh; e.vy = abs(e.vy); hitY = true; addFlash(2, e.x, e.boostColor) }
-                else if (e.y + hh > h - edgePadPx) { e.y = h - edgePadPx - hh; e.vy = -abs(e.vy); hitY = true; addFlash(3, e.x, e.boostColor) }
-
-                if (hitX || hitY) {
-                    e.vAngle = (Random.nextFloat() - 0.5f) * 3.5f
-                    if (hitX && hitY) {
-                        spawnSparks(e.x, e.y)
-                        doVibrate(vibrateMs * 2)
-                    } else {
-                        doVibrate(vibrateMs)
+            // Entity collisions
+            for (i in 0 until entities.size) {
+                for (j in i + 1 until entities.size) {
+                    val a = entities[i]
+                    val b = entities[j]
+                    val dx = b.x - a.x
+                    val dy = b.y - a.y
+                    val dist = hypot(dx, dy)
+                    val minDist = targetSize * 0.85f
+                    if (dist > 0f && dist < minDist) {
+                        val nx = dx / dist
+                        val ny = dy / dist
+                        val overlap = (minDist - dist) / 2f
+                        if (a !== draggedEntity) { a.x -= nx * overlap; a.y -= ny * overlap }
+                        if (b !== draggedEntity) { b.x += nx * overlap; b.y += ny * overlap }
+                        val dvx = b.vx - a.vx
+                        val dvy = b.vy - a.vy
+                        val dot = dvx * nx + dvy * ny
+                        if (dot < 0f) {
+                            a.vx += dot * nx; a.vy += dot * ny
+                            b.vx -= dot * nx; b.vy -= dot * ny
+                            if (hypot(a.vx, a.vy) > boostThreshold && a.boostColor == null) a.boostColor = pickUniqueRainbow(a)
+                            if (hypot(b.vx, b.vy) > boostThreshold && b.boostColor == null) b.boostColor = pickUniqueRainbow(b)
+                            doVibrate((vibrateMs * 0.7f).toLong())
+                        }
                     }
                 }
             }
 
-            val spdNow = hypot(e.vx, e.vy)
-            if (fxEnabled && e.boostColor != null && spdNow > boostThreshold) {
-                e.ghosts.add(Ghost(e.x, e.y, e.angle, e.boostColor!!))
-                if (e.ghosts.size > 9) e.ghosts.removeAt(0)
-            } else if (e.ghosts.isNotEmpty()) {
-                e.ghosts.removeAt(0)
+            // 5. Dynamic Clock
+            if (showClock && dynamicClock) {
+                if (!draggingClock) {
+                    if (magnetActive) {
+                        val dx = magnetX - clockX
+                        val dy = magnetY - clockY
+                        val d = hypot(dx, dy).coerceAtLeast(1f)
+                        clockVx += (dx / d) * 0.6f
+                        clockVy += (dy / d) * 0.6f
+                        clockVx *= 0.94f; clockVy *= 0.94f
+                    }
+                    clockX += clockVx
+                    clockY += clockVy
+                    clockAngle += clockVAngle
+                    val cSpd = hypot(clockVx, clockVy)
+                    if (!magnetActive && cSpd > baseSpeed) {
+                        val next = max(baseSpeed, cSpd * 0.986f)
+                        clockVx = (clockVx / cSpd) * next
+                        clockVy = (clockVy / cSpd) * next
+                        if (next <= boostThreshold) clockBoostColor = null
+                    }
+                    val cw = dpToPx(165f)
+                    val ch = dpToPx(72f)
+                    val rad = Math.toRadians(clockAngle.toDouble())
+                    val hw = (cw * abs(cos(rad)).toFloat() + ch * abs(sin(rad)).toFloat()) / 2f
+                    val hh = (cw * abs(sin(rad)).toFloat() + ch * abs(cos(rad)).toFloat()) / 2f
+                    if (clockX - hw < edgePadPx) { clockX = edgePadPx + hw; clockVx = abs(clockVx); addFlash(0, clockY, clockBoostColor); doVibrate(vibrateMs) }
+                    else if (clockX + hw > w - edgePadPx) { clockX = w - edgePadPx - hw; clockVx = -abs(clockVx); addFlash(1, clockY, clockBoostColor); doVibrate(vibrateMs) }
+                    if (clockY - hh < edgePadPx) { clockY = edgePadPx + hh; clockVy = abs(clockVy); addFlash(2, clockX, clockBoostColor); doVibrate(vibrateMs) }
+                    else if (clockY + hh > h - edgePadPx) { clockY = h - edgePadPx - hh; clockVy = -abs(clockVy); addFlash(3, clockX, clockBoostColor); doVibrate(vibrateMs) }
+                }
+                drawClock(canvas, clockX, clockY, clockAngle, 180)
             }
 
-            for (i in e.ghosts.indices) {
-                val g = e.ghosts[i]
-                paint.alpha = (((i + 1).toFloat() / e.ghosts.size) * 85).toInt()
-                paint.colorFilter = PorterDuffColorFilter(g.color, PorterDuff.Mode.SRC_ATOP)
-                drawRotatedBitmap(canvas, e.bitmap, g.x, g.y, ew, eh, g.angle, paint)
-            }
-
-            paint.alpha = 255
+            // 6. Sparks
+            paint.shader = null
             paint.colorFilter = null
-            drawRotatedBitmap(canvas, e.bitmap, e.x, e.y, ew, eh, e.angle, paint)
-        }
-
-        // Entity collisions
-        for (i in 0 until entities.size) {
-            for (j in i + 1 until entities.size) {
-                val a = entities[i]
-                val b = entities[j]
-                val dx = b.x - a.x
-                val dy = b.y - a.y
-                val dist = hypot(dx, dy)
-                val minDist = targetSize * 0.85f
-                if (dist > 0f && dist < minDist) {
-                    val nx = dx / dist
-                    val ny = dy / dist
-                    val overlap = (minDist - dist) / 2f
-                    if (a !== draggedEntity) { a.x -= nx * overlap; a.y -= ny * overlap }
-                    if (b !== draggedEntity) { b.x += nx * overlap; b.y += ny * overlap }
-                    val dvx = b.vx - a.vx
-                    val dvy = b.vy - a.vy
-                    val dot = dvx * nx + dvy * ny
-                    if (dot < 0f) {
-                        a.vx += dot * nx; a.vy += dot * ny
-                        b.vx -= dot * nx; b.vy -= dot * ny
-                        if (hypot(a.vx, a.vy) > boostThreshold && a.boostColor == null) a.boostColor = pickUniqueRainbow(a)
-                        if (hypot(b.vx, b.vy) > boostThreshold && b.boostColor == null) b.boostColor = pickUniqueRainbow(b)
-                        doVibrate((vibrateMs * 0.7f).toLong())
-                    }
-                }
+            val sIt = sparks.iterator()
+            while (sIt.hasNext()) {
+                val s = sIt.next()
+                paint.color = s.color
+                paint.alpha = (s.life * 255).toInt().coerceIn(0, 255)
+                canvas.drawCircle(s.x, s.y, dpToPx(3f), paint)
+                s.x += s.vx; s.y += s.vy; s.life -= 0.03f
+                if (s.life <= 0f) sIt.remove()
             }
-        }
-
-        // 5. Dynamic Clock
-        if (showClock && dynamicClock) {
-            if (!draggingClock) {
-                if (magnetActive) {
-                    val dx = magnetX - clockX
-                    val dy = magnetY - clockY
-                    val d = hypot(dx, dy).coerceAtLeast(1f)
-                    clockVx += (dx / d) * 0.6f
-                    clockVy += (dy / d) * 0.6f
-                    clockVx *= 0.94f; clockVy *= 0.94f
-                }
-                clockX += clockVx
-                clockY += clockVy
-                clockAngle += clockVAngle
-                val cSpd = hypot(clockVx, clockVy)
-                if (!magnetActive && cSpd > baseSpeed) {
-                    val next = max(baseSpeed, cSpd * 0.986f)
-                    clockVx = (clockVx / cSpd) * next
-                    clockVy = (clockVy / cSpd) * next
-                    if (next <= boostThreshold) clockBoostColor = null
-                }
-                val cw = dpToPx(165f)
-                val ch = dpToPx(72f)
-                val rad = Math.toRadians(clockAngle.toDouble())
-                val hw = (cw * abs(cos(rad)).toFloat() + ch * abs(sin(rad)).toFloat()) / 2f
-                val hh = (cw * abs(sin(rad)).toFloat() + ch * abs(cos(rad)).toFloat()) / 2f
-                if (clockX - hw < edgePadPx) { clockX = edgePadPx + hw; clockVx = abs(clockVx); addFlash(0, clockY, clockBoostColor); doVibrate(vibrateMs) }
-                else if (clockX + hw > w - edgePadPx) { clockX = w - edgePadPx - hw; clockVx = -abs(clockVx); addFlash(1, clockY, clockBoostColor); doVibrate(vibrateMs) }
-                if (clockY - hh < edgePadPx) { clockY = edgePadPx + hh; clockVy = abs(clockVy); addFlash(2, clockX, clockBoostColor); doVibrate(vibrateMs) }
-                else if (clockY + hh > h - edgePadPx) { clockY = h - edgePadPx - hh; clockVy = -abs(clockVy); addFlash(3, clockX, clockBoostColor); doVibrate(vibrateMs) }
-            }
-            drawClock(canvas, clockX, clockY, clockAngle, 180)
-        }
-
-        // 6. Sparks
-        val sIt = sparks.iterator()
-        while (sIt.hasNext()) {
-            val s = sIt.next()
-            paint.color = s.color
-            paint.alpha = (s.life * 255).toInt().coerceIn(0, 255)
-            canvas.drawCircle(s.x, s.y, dpToPx(3f), paint)
-            s.x += s.vx; s.y += s.vy; s.life -= 0.03f
-            if (s.life <= 0f) sIt.remove()
-        }
 
             postInvalidateOnAnimation()
         } catch (t: Throwable) {
+            paint.shader = null
+            paint.colorFilter = null
             paint.color = Color.YELLOW
             paint.textSize = 36f
-            paint.colorFilter = null
             paint.alpha = 255
             val lines = t.stackTraceToString().lines().take(12)
             lines.forEachIndexed { idx, line ->
@@ -454,7 +459,13 @@ class KineticCanvasView(
             }
         }
     }
-
+    private fun drawRotatedBitmap(canvas: Canvas, bmp: Bitmap, cx: Float, cy: Float, w: Float, h: Float, angle: Float, p: Paint) {
+        canvas.save()
+        canvas.translate(cx, cy)
+        canvas.rotate(angle)
+        canvas.drawBitmap(bmp, null, RectF(-w / 2f, -h / 2f, w / 2f, h / 2f), p)
+        canvas.restore()
+    }
 
     private fun drawClock(canvas: Canvas, cx: Float, cy: Float, angle: Float, alpha: Int) {
         val now = Date()
