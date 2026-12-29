@@ -2,64 +2,57 @@ package com.example.ramaod
 
 import android.app.Activity
 import android.content.Intent
-import android.net.Uri
+import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
-import android.webkit.ValueCallback
-import android.webkit.WebChromeClient
-import android.webkit.WebView
 
 class MainActivity : Activity() {
 
-    private lateinit var webView: WebView
-    private var filePathCallback: ValueCallback<Array<Uri>>? = null
-    private val PICK_FILES_REQ = 1001
+    private lateinit var canvasView: KineticCanvasView
+    private val PICK_IMAGES_CODE = 2001
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
-        webView = WebView(this)
-        setContentView(webView)
-        hideSystemBars()
-
-        WebViewHelper.setupWebView(this, webView) { callback, params ->
-            filePathCallback?.onReceiveValue(null)
-            filePathCallback = callback
-            try {
-                val intent = params.createIntent().apply {
-                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-                }
-                startActivityForResult(intent, PICK_FILES_REQ)
-            } catch (e: Exception) {
-                filePathCallback = null
-            }
+        canvasView = KineticCanvasView(this) {
+            openGalleryPicker()
         }
+        setContentView(canvasView)
+        hideSystemBars()
+    }
 
-        webView.loadUrl("file:///android_asset/index.html")
+    private fun openGalleryPicker() {
+        val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+            type = "image/*"
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        }
+        startActivityForResult(Intent.createChooser(intent, "Выберите фото"), PICK_IMAGES_CODE)
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == PICK_FILES_REQ) {
-            val uris = WebChromeClient.FileChooserParams.parseResult(resultCode, data)
-            if (uris != null) {
-                filePathCallback?.onReceiveValue(uris)
-            } else {
-                val clipData = data?.clipData
-                if (clipData != null && clipData.itemCount > 0) {
-                    val list = Array(clipData.itemCount) { i -> clipData.getItemAt(i).uri }
-                    filePathCallback?.onReceiveValue(list)
-                } else {
-                    filePathCallback?.onReceiveValue(null)
+        if (requestCode == PICK_IMAGES_CODE && resultCode == RESULT_OK && data != null) {
+            val uris = mutableListOf<android.net.Uri>()
+            data.clipData?.let { clip ->
+                for (i in 0 until clip.itemCount) uris.add(clip.getItemAt(i).uri)
+            } ?: data.data?.let { uri ->
+                uris.add(uri)
+            }
+            for (uri in uris) {
+                try {
+                    contentResolver.openInputStream(uri)?.use { stream ->
+                        BitmapFactory.decodeStream(stream)?.let { bmp ->
+                            canvasView.addCustomBitmap(bmp)
+                        }
+                    }
+                } catch (_: Exception) {
                 }
             }
-            filePathCallback = null
         }
     }
 
@@ -86,10 +79,5 @@ class MainActivity : Activity() {
                     or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
             )
         }
-    }
-
-    override fun onDestroy() {
-        webView.destroy()
-        super.onDestroy()
     }
 }
