@@ -249,12 +249,13 @@ class KineticCanvasView(
     }
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val w = width.toFloat()
-        val h = height.toFloat()
-        if (w <= 0f || h <= 0f) {
-            postInvalidateOnAnimation()
-            return
-        }
+        try {
+            val w = width.toFloat()
+            val h = height.toFloat()
+            if (w <= 0f || h <= 0f) {
+                postInvalidateOnAnimation()
+                return
+            }
 
         // 1. Edge flashes
         val fIt = edgeFlashes.iterator()
@@ -441,16 +442,19 @@ class KineticCanvasView(
             if (s.life <= 0f) sIt.remove()
         }
 
-        postInvalidateOnAnimation()
+            postInvalidateOnAnimation()
+        } catch (t: Throwable) {
+            paint.color = Color.YELLOW
+            paint.textSize = 36f
+            paint.colorFilter = null
+            paint.alpha = 255
+            val lines = t.stackTraceToString().lines().take(12)
+            lines.forEachIndexed { idx, line ->
+                canvas.drawText(line, 30f, 120f + idx * 44f, paint)
+            }
+        }
     }
 
-    private fun drawRotatedBitmap(canvas: Canvas, bmp: Bitmap, cx: Float, cy: Float, w: Float, h: Float, angle: Float, p: Paint) {
-        canvas.save()
-        canvas.translate(cx, cy)
-        canvas.rotate(angle)
-        canvas.drawBitmap(bmp, null, RectF(-w / 2f, -h / 2f, w / 2f, h / 2f), p)
-        canvas.restore()
-    }
 
     private fun drawClock(canvas: Canvas, cx: Float, cy: Float, angle: Float, alpha: Int) {
         val now = Date()
