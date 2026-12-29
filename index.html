@@ -80,7 +80,13 @@
       display: flex;
       gap: 10px;
       z-index: 20;
-      transition: opacity 0.35s ease;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+    #ui-controls.visible {
+      opacity: 1;
+      pointer-events: auto;
     }
     .icon-btn {
       width: 42px;
@@ -444,10 +450,10 @@
       "#D500F9"  // фиолетовый
     ];
 
-    const BASE_SPEED = 2.35;
+    const BASE_SPEED = 2.3;
     const BOOST_THRESHOLD = 3.35;
     const MAX_FLOCK = 6;
-    const STORAGE_KEY = "aod_screensaver_v6";
+    const STORAGE_KEY = "aod_screensaver_v7";
 
     const DEFAULT_STATE = {
       items: [{ type: "preset", value: "ram" }],
@@ -655,7 +661,6 @@
       measureClockEntity();
     }
 
-    // Сдвиг статичных часов раз в минуту (защита от выгорания OLED)
     let staticShiftX = 0;
     let staticShiftY = 0;
     function updateStaticClockShift() {
@@ -809,7 +814,6 @@
       }
     }
 
-    // --- Габариты повернутого прямоугольника (точная защита от выхода за рамки) ---
     function getRotatedHalfExtents(ent) {
       const c = Math.abs(Math.cos(ent.angle));
       const s = Math.abs(Math.sin(ent.angle));
@@ -818,7 +822,7 @@
       return { hw: rotW * 0.5, hh: rotH * 0.5 };
     }
 
-    // --- Вибрация и эффекты ---
+    // --- Вибрация и эффекты ударов о рамки (из предыдущей версии) ---
     function triggerVibe(pattern) {
       if (state.vibeMs <= 0 || !navigator.vibrate) return;
       try {
@@ -831,11 +835,11 @@
       edgeFlashes.push({ side, pos, color, life: 1.0 });
     }
 
-    function spawnCornerJackpot(x, y, color) {
+    function spawnCornerJackpot(x, y) {
       if (!state.fxEnabled) return;
-      for (let i = 0; i < 26; i++) {
-        const a = Math.random() * Math.PI * 2;
-        const spd = 1.5 + Math.random() * 5.5;
+      for (let i = 0; i < 24; i++) {
+        const a = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.25;
+        const spd = 2.0 + Math.random() * 5.0;
         sparks.push({
           x,
           y,
@@ -847,12 +851,35 @@
       }
     }
 
-    // --- Жесты: захват объекта (персонажа или часов), бросок и магнит ---
+    // --- Скрытие/показ кнопок по двойному тапу ---
+    let uiHideTimer = null;
+    let lastTapTime = 0;
+    let lastTapX = 0;
+    let lastTapY = 0;
+
+    function toggleUIByDoubleTap() {
+      if (uiControls.classList.contains("visible")) {
+        uiControls.classList.remove("visible");
+        clearTimeout(uiHideTimer);
+      } else {
+        uiControls.classList.add("visible");
+        clearTimeout(uiHideTimer);
+        uiHideTimer = setTimeout(() => {
+          if (!document.getElementById("settings-panel").classList.contains("open")) {
+            uiControls.classList.remove("visible");
+          }
+        }, 4500);
+      }
+    }
+
+    // --- Жесты: двойной тап, захват объекта, бросок и магнит ---
     let draggedEntity = null;
     let dragOffsetX = 0;
     let dragOffsetY = 0;
     let pointerHistory = [];
     let magnetPoint = null;
+    let pointerDownPos = null;
+    let pointerMoved = false;
 
     function findEntityAt(px, py) {
       for (let i = entities.length - 1; i >= 0; i--) {
@@ -868,10 +895,12 @@
 
     canvas.addEventListener("pointerdown", (e) => {
       if (document.getElementById("settings-panel").classList.contains("open")) return;
-      showUITemporarily();
 
       const px = e.clientX;
       const py = e.clientY;
+      pointerDownPos = { x: px, y: py };
+      pointerMoved = false;
+
       const hit = findEntityAt(px, py);
 
       if (hit) {
@@ -893,6 +922,10 @@
       const px = e.clientX;
       const py = e.clientY;
 
+      if (pointerDownPos && Math.hypot(px - pointerDownPos.x, py - pointerDownPos.y) > 10) {
+        pointerMoved = true;
+      }
+
       if (draggedEntity) {
         const { hw, hh } = getRotatedHalfExtents(draggedEntity);
         const pad = state.edgePadding;
@@ -910,7 +943,22 @@
       }
     });
 
-    function releasePointer() {
+    function releasePointer(e) {
+      // Проверка двойного тапа (если палец не тащил объект)
+      if (!pointerMoved && pointerDownPos && e && typeof e.clientX === "number") {
+        const now = performance.now();
+        const dist = Math.hypot(e.clientX - lastTapX, e.clientY - lastTapY);
+        if (now - lastTapTime < 320 && dist < 45) {
+          toggleUIByDoubleTap();
+          lastTapTime = 0;
+        } else {
+          lastTapTime = now;
+          lastTapX = e.clientX;
+          lastTapY = e.clientY;
+        }
+      }
+      pointerDownPos = null;
+
       if (draggedEntity) {
         if (pointerHistory.length >= 2) {
           const first = pointerHistory[0];
@@ -932,25 +980,31 @@
             draggedEntity.vy = Math.sin(a) * BASE_SPEED;
             draggedEntity.av = (Math.random() - 0.5) * 0.025;
           }
+        } else {
+          const a = Math.random() * Math.PI * 2;
+          draggedEntity.vx = Math.cos(a) * BASE_SPEED;
+          draggedEntity.vy = Math.sin(a) * BASE_SPEED;
+          draggedEntity.av = (Math.random() - 0.5) * 0.025;
         }
         draggedEntity = null;
         pointerHistory = [];
       }
 
       if (magnetPoint) {
-        // Разлет при отпускании магнита
-        for (const ent of entities) {
-          const dx = ent.x - magnetPoint.x;
-          const dy = ent.y - magnetPoint.y;
-          const dist = Math.max(20, Math.hypot(dx, dy));
-          if (dist < 260) {
-            const impulse = 7.5 + Math.random() * 4.5;
-            triggerBoost(
-              ent,
-              (dx / dist) * impulse,
-              (dy / dist) * impulse,
-              (Math.random() - 0.5) * 0.14
-            );
+        if (pointerMoved) {
+          for (const ent of entities) {
+            const dx = ent.x - magnetPoint.x;
+            const dy = ent.y - magnetPoint.y;
+            const dist = Math.max(20, Math.hypot(dx, dy));
+            if (dist < 260) {
+              const impulse = 7.5 + Math.random() * 4.5;
+              triggerBoost(
+                ent,
+                (dx / dist) * impulse,
+                (dy / dist) * impulse,
+                (Math.random() - 0.5) * 0.14
+              );
+            }
           }
         }
         magnetPoint = null;
@@ -960,7 +1014,7 @@
     window.addEventListener("pointerup", releasePointer);
     window.addEventListener("pointercancel", releasePointer);
 
-    // --- Встряхивание телефона (ускоряет и персонажей, и подвижные часы) ---
+    // --- Встряхивание телефона ---
     let lastShakeTime = 0;
     window.addEventListener("devicemotion", (e) => {
       const acc = e.accelerationIncludingGravity || e.acceleration;
@@ -988,11 +1042,10 @@
     function stepPhysics() {
       const pad = state.edgePadding;
 
-      // 1. Движение, магнит и отскоки от рамок
       for (const ent of entities) {
         if (ent === draggedEntity) continue;
 
-        if (magnetPoint && state.magnetEnabled) {
+        if (magnetPoint && state.magnetEnabled && pointerMoved) {
           const dx = magnetPoint.x - ent.x;
           const dy = magnetPoint.y - ent.y;
           const dist = Math.max(18, Math.hypot(dx, dy));
@@ -1001,7 +1054,6 @@
           ent.vx *= 0.94;
           ent.vy *= 0.94;
         } else {
-          // Плавное возвращение к базовой скорости
           const spd = Math.hypot(ent.vx, ent.vy);
           if (spd > BASE_SPEED) {
             const nextSpd = Math.max(BASE_SPEED, spd * 0.986);
@@ -1060,13 +1112,13 @@
         }
 
         if (hitX && hitY) {
-          spawnCornerJackpot(ent.x, ent.y, activeColor);
+          spawnCornerJackpot(ent.x, ent.y);
           triggerVibe([state.vibeMs * 1.4, 45, state.vibeMs * 1.4]);
         } else if (hitX || hitY) {
           triggerVibe([state.vibeMs]);
         }
 
-        // Обновление шлейфа строго при ускорении
+        // Обновление точек шлейфа строго при ускорении
         const currentSpeed = Math.hypot(ent.vx, ent.vy);
         if (state.fxEnabled && currentSpeed > BOOST_THRESHOLD) {
           if (!ent.boostColor) {
@@ -1078,14 +1130,14 @@
             angle: ent.angle,
             color: ent.boostColor
           });
-          if (ent.trail.length > 18) ent.trail.shift();
+          if (ent.trail.length > 14) ent.trail.shift();
         } else {
           ent.boostColor = null;
           if (ent.trail.length > 0) ent.trail.shift();
         }
       }
 
-      // 2. Упругие столкновения между всеми объектами (персонажи + подвижные часы)
+      // Упругие столкновения между объектами
       for (let i = 0; i < entities.length; i++) {
         for (let j = i + 1; j < entities.length; j++) {
           const a = entities[i];
@@ -1132,7 +1184,6 @@
                 b.av += (Math.random() - 0.5) * 0.06;
               }
 
-              // Передача радужного ускорения при ударе об ускоренный объект
               if (aWasFast && b !== draggedEntity) {
                 triggerBoost(b, b.vx, b.vy, b.av);
               }
@@ -1151,88 +1202,137 @@
       ctx.fillStyle = "#000000";
       ctx.fillRect(0, 0, viewW, viewH);
 
-      // Отрисовка радужных шлейфов ускорения (включая шлейф подвижных часов)
+      // 1. Возвращенная анимация шлейфа (мягкий градиентный хвост + полупрозрачные силуэты-фантомы при ускорении)
       if (state.fxEnabled) {
         for (const ent of entities) {
           if (ent.trail.length < 2) continue;
           const color = ent.boostColor || ent.trail[ent.trail.length - 1].color;
-          const maxR = Math.min(ent.baseW, ent.baseH) * 0.34;
+          const radius = Math.min(ent.baseW, ent.baseH) * 0.42;
 
-          for (let i = 1; i < ent.trail.length; i++) {
-            const p0 = ent.trail[i - 1];
-            const p1 = ent.trail[i];
-            const ratio = i / ent.trail.length;
+          for (let i = 0; i < ent.trail.length; i++) {
+            const pt = ent.trail[i];
+            const ratio = (i + 1) / ent.trail.length;
 
+            // Светящийся мягкий след
             ctx.save();
-            ctx.strokeStyle = color;
-            ctx.globalAlpha = ratio * 0.55;
-            ctx.lineWidth = Math.max(3, maxR * ratio);
-            ctx.lineCap = "round";
+            const grad = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, radius * (0.4 + 0.6 * ratio));
+            grad.addColorStop(0, color);
+            grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+            ctx.globalAlpha = ratio * 0.34;
+            ctx.fillStyle = grad;
             ctx.beginPath();
-            ctx.moveTo(p0.x, p0.y);
-            ctx.lineTo(p1.x, p1.y);
-            ctx.stroke();
+            ctx.arc(pt.x, pt.y, radius * (0.4 + 0.6 * ratio), 0, Math.PI * 2);
+            ctx.fill();
             ctx.restore();
+
+            // Полупрозрачный силуэт-фантом персонажа
+            if (ent.kind === "sprite" && i % 2 === 0) {
+              ctx.save();
+              ctx.translate(pt.x, pt.y);
+              ctx.rotate(pt.angle);
+              ctx.globalAlpha = ratio * 0.22;
+              ctx.drawImage(ent.img, -ent.baseW * 0.5, -ent.baseH * 0.5, ent.baseW, ent.baseH);
+              ctx.restore();
+            }
           }
         }
       }
 
-      // Отрисовка неоновых вспышек рамки
+      // 2. Возвращенная анимация вспышек рамки (градиентное свечение вдоль края экрана)
       for (let i = edgeFlashes.length - 1; i >= 0; i--) {
         const f = edgeFlashes[i];
-        f.life -= 0.065;
+        f.life -= 0.055;
         if (f.life <= 0) {
           edgeFlashes.splice(i, 1);
           continue;
         }
         ctx.save();
-        ctx.strokeStyle = f.color;
-        ctx.shadowColor = f.color;
-        ctx.shadowBlur = 14;
-        ctx.globalAlpha = f.life * 0.9;
-        ctx.lineWidth = 4;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        const span = 55 * f.life;
+        const span = 90;
+        let grad;
         if (f.side === "left") {
-          ctx.moveTo(2, f.pos - span);
-          ctx.lineTo(2, f.pos + span);
+          grad = ctx.createLinearGradient(0, f.pos - span, 0, f.pos + span);
+          grad.addColorStop(0, "rgba(0,0,0,0)");
+          grad.addColorStop(0.5, f.color);
+          grad.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.strokeStyle = grad;
+          ctx.shadowColor = f.color;
+          ctx.shadowBlur = 18;
+          ctx.globalAlpha = f.life;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(1.5, Math.max(0, f.pos - span));
+          ctx.lineTo(1.5, Math.min(viewH, f.pos + span));
+          ctx.stroke();
         } else if (f.side === "right") {
-          ctx.moveTo(viewW - 2, f.pos - span);
-          ctx.lineTo(viewW - 2, f.pos + span);
+          grad = ctx.createLinearGradient(0, f.pos - span, 0, f.pos + span);
+          grad.addColorStop(0, "rgba(0,0,0,0)");
+          grad.addColorStop(0.5, f.color);
+          grad.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.strokeStyle = grad;
+          ctx.shadowColor = f.color;
+          ctx.shadowBlur = 18;
+          ctx.globalAlpha = f.life;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(viewW - 1.5, Math.max(0, f.pos - span));
+          ctx.lineTo(viewW - 1.5, Math.min(viewH, f.pos + span));
+          ctx.stroke();
         } else if (f.side === "top") {
-          ctx.moveTo(f.pos - span, 2);
-          ctx.lineTo(f.pos + span, 2);
+          grad = ctx.createLinearGradient(f.pos - span, 0, f.pos + span, 0);
+          grad.addColorStop(0, "rgba(0,0,0,0)");
+          grad.addColorStop(0.5, f.color);
+          grad.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.strokeStyle = grad;
+          ctx.shadowColor = f.color;
+          ctx.shadowBlur = 18;
+          ctx.globalAlpha = f.life;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(Math.max(0, f.pos - span), 1.5);
+          ctx.lineTo(Math.min(viewW, f.pos + span), 1.5);
+          ctx.stroke();
         } else if (f.side === "bottom") {
-          ctx.moveTo(f.pos - span, viewH - 2);
-          ctx.lineTo(f.pos + span, viewH - 2);
+          grad = ctx.createLinearGradient(f.pos - span, 0, f.pos + span, 0);
+          grad.addColorStop(0, "rgba(0,0,0,0)");
+          grad.addColorStop(0.5, f.color);
+          grad.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.strokeStyle = grad;
+          ctx.shadowColor = f.color;
+          ctx.shadowBlur = 18;
+          ctx.globalAlpha = f.life;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(Math.max(0, f.pos - span), viewH - 1.5);
+          ctx.lineTo(Math.min(viewW, f.pos + span), viewH - 1.5);
+          ctx.stroke();
         }
-        ctx.stroke();
         ctx.restore();
       }
 
-      // Отрисовка искр «углового джекпота»
+      // 3. Искры углового джекпота
       for (let i = sparks.length - 1; i >= 0; i--) {
         const sp = sparks[i];
         sp.x += sp.vx;
         sp.y += sp.vy;
-        sp.vx *= 0.95;
-        sp.vy *= 0.95;
-        sp.life -= 0.032;
+        sp.vx *= 0.94;
+        sp.vy *= 0.94;
+        sp.life -= 0.03;
         if (sp.life <= 0) {
           sparks.splice(i, 1);
           continue;
         }
         ctx.save();
         ctx.fillStyle = sp.color;
+        ctx.shadowColor = sp.color;
+        ctx.shadowBlur = 8;
         ctx.globalAlpha = sp.life;
         ctx.beginPath();
-        ctx.arc(sp.x, sp.y, 2.6 * sp.life + 1, 0, Math.PI * 2);
+        ctx.arc(sp.x, sp.y, 2.5 * sp.life + 0.8, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
 
-      // Отрисовка спрайтов и синхронизация DOM-позиции подвижных часов
+      // 4. Отрисовка персонажей и позиция подвижных часов
       for (const ent of entities) {
         if (ent.kind === "sprite") {
           ctx.save();
@@ -1250,19 +1350,6 @@
       stepPhysics();
       renderScene();
       requestAnimationFrame(loop);
-    }
-
-    // --- Автоскрытие кнопок интерфейса ---
-    let uiHideTimer = null;
-    function showUITemporarily() {
-      uiControls.style.opacity = "1";
-      uiControls.style.pointerEvents = "auto";
-      clearTimeout(uiHideTimer);
-      uiHideTimer = setTimeout(() => {
-        if (!document.getElementById("settings-panel").classList.contains("open")) {
-          uiControls.style.opacity = "0.18";
-        }
-      }, 3500);
     }
 
     // --- Меню настроек ---
@@ -1295,12 +1382,13 @@
 
     document.getElementById("btn-settings").onclick = () => {
       settingsPanel.classList.add("open");
+      clearTimeout(uiHideTimer);
       syncControlsFromState();
     };
 
     document.getElementById("btn-close-settings").onclick = () => {
       settingsPanel.classList.remove("open");
-      showUITemporarily();
+      uiControls.classList.remove("visible");
     };
 
     document.getElementById("btn-fullscreen").onclick = async () => {
@@ -1407,7 +1495,6 @@
       saveState();
     };
 
-    // Wake Lock (чтобы экран не гас сам)
     async function requestWakeLock() {
       try {
         if ("wakeLock" in navigator) {
@@ -1419,13 +1506,12 @@
       if (document.visibilityState === "visible") requestWakeLock();
     });
 
-    // Старт
+    // Старт (кнопки изначально скрыты, вызываются двойным тапом)
     updateClockText();
     updateStaticClockShift();
     syncControlsFromState();
     rebuildEntities().then(() => {
       requestWakeLock();
-      showUITemporarily();
       requestAnimationFrame(loop);
     });
   </script>
