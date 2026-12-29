@@ -1,1331 +1,1433 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#000000">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
-<title>⠀</title>
-<link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" href="icon-512.png">
-<link rel="apple-touch-icon" href="icon-512.png">
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    background: #000000;
-    overflow: hidden;
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    color: #fff;
-  }
-  canvas {
-    position: fixed;
-    inset: 0;
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-
-  #gearBtn {
-    position: fixed;
-    top: max(18px, env(safe-area-inset-top));
-    right: 18px;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    background: rgba(35, 35, 35, 0.85);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    color: #fff;
-    font-size: 22px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 20;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.25s ease;
-  }
-  #gearBtn.visible {
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  #settingsPanel {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.88);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    z-index: 30;
-    display: none;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    padding: 16px;
-    touch-action: auto;
-    overflow-y: auto;
-  }
-  #settingsPanel.open {
-    display: flex;
-  }
-  .card {
-    width: 100%;
-    max-width: 380px;
-    background: #141414;
-    border: 1px solid #2c2c2c;
-    border-radius: 20px;
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 13px;
-    max-height: 94vh;
-    overflow-y: auto;
-  }
-  .card h2 {
-    font-size: 17px;
-    font-weight: 600;
-    text-align: center;
-    color: #f0f0f0;
-  }
-  .section-title {
-    font-size: 12px;
-    color: #999;
-    margin-bottom: 6px;
-    display: flex;
-    justify-content: space-between;
-  }
-  .roster-bar {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    min-height: 54px;
-    padding: 8px;
-    background: #1b1b1b;
-    border: 1px solid #2b2b2b;
-    border-radius: 14px;
-    align-items: center;
-  }
-  .roster-item {
-    position: relative;
-    width: 48px;
-    height: 48px;
-    background: #282828;
-    border: 1px solid #444;
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 26px;
-    overflow: visible;
-  }
-  .roster-item img {
-    width: 78%;
-    height: 78%;
-    object-fit: contain;
-  }
-  .roster-remove {
-    position: absolute;
-    top: -6px;
-    right: -6px;
-    width: 19px;
-    height: 19px;
-    border-radius: 50%;
-    background: #e53e3e;
-    color: #fff;
-    border: 1px solid #141414;
-    font-size: 12px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    line-height: 1;
-  }
-  .presets {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-  }
-  .preset-btn {
-    aspect-ratio: 1;
-    background: #222;
-    border: 1px solid #333;
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 28px;
-    overflow: hidden;
-    cursor: pointer;
-  }
-  .preset-btn:active {
-    background: #2c3e50;
-    border-color: #4da3ff;
-  }
-  .preset-btn img {
-    width: 80%;
-    height: 80%;
-    object-fit: contain;
-  }
-  .upload-btn {
-    display: block;
-    width: 100%;
-    padding: 10px;
-    background: #242424;
-    border: 1px dashed #555;
-    border-radius: 12px;
-    color: #e0e0e0;
-    font-size: 13px;
-    text-align: center;
-    cursor: pointer;
-  }
-  .slider-row {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .slider-header {
-    display: flex;
-    justify-content: space-between;
-    font-size: 13px;
-    color: #ddd;
-  }
-  input[type="range"] {
-    width: 100%;
-    accent-color: #4da3ff;
-    height: 6px;
-    background: #333;
-    border-radius: 4px;
-  }
-  .toggle-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 13px;
-    color: #ddd;
-    padding: 2px 0;
-  }
-  .toggle-row input[type="checkbox"] {
-    width: 18px;
-    height: 18px;
-    accent-color: #4da3ff;
-  }
-  .hint-note {
-    font-size: 11px;
-    color: #888;
-    line-height: 1.35;
-    background: #1b1b1b;
-    padding: 8px 10px;
-    border-radius: 10px;
-  }
-  .close-btn {
-    width: 100%;
-    padding: 12px;
-    background: #2b6cb0;
-    border: none;
-    border-radius: 12px;
-    color: #fff;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-    margin-top: 2px;
-  }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <title>AOD Screensaver</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      color: #ffffff;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      touch-action: none;
+    }
+    #app {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #000000;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #clock-layer {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      pointer-events: none;
+      z-index: 5;
+      transition: opacity 0.25s ease;
+      will-change: transform, left, top;
+    }
+    #clock-layer.physics-mode {
+      left: 0;
+      top: 0;
+      transform-origin: center center;
+    }
+    #clock-time {
+      font-size: clamp(46px, 13vw, 84px);
+      font-weight: 200;
+      letter-spacing: 0.04em;
+      color: rgba(255, 255, 255, 0.28);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    #clock-meta {
+      margin-top: 8px;
+      font-size: clamp(12px, 3.2vw, 15px);
+      font-weight: 400;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.22);
+      text-transform: lowercase;
+      white-space: nowrap;
+    }
+    #ui-controls {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      right: max(14px, env(safe-area-inset-right));
+      display: flex;
+      gap: 10px;
+      z-index: 20;
+      transition: opacity 0.35s ease;
+    }
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(18, 18, 18, 0.72);
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .icon-btn:active {
+      transform: scale(0.93);
+    }
+    #settings-panel {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      z-index: 30;
+      display: none;
+      flex-direction: column;
+      padding: max(18px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom));
+      overflow-y: auto;
+    }
+    #settings-panel.open {
+      display: flex;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .panel-title {
+      font-size: 19px;
+      font-weight: 600;
+      color: #fff;
+    }
+    .section {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .section-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.65);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .flock-strip {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      min-height: 54px;
+      align-items: center;
+    }
+    .flock-item {
+      position: relative;
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: visible;
+    }
+    .flock-item img {
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+      pointer-events: none;
+    }
+    .flock-remove {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: #ff3b30;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .preset-btn {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 8px 4px;
+      color: #fff;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .preset-btn:active {
+      background: rgba(255, 255, 255, 0.18);
+    }
+    .preset-icon {
+      font-size: 22px;
+      line-height: 1.1;
+    }
+    .upload-btn {
+      margin-top: 10px;
+      width: 100%;
+      padding: 11px;
+      border-radius: 12px;
+      border: 1px dashed rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: center;
+      display: block;
+    }
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      gap: 12px;
+    }
+    .control-row + .control-row {
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .control-label {
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.9);
+    }
+    .control-sub {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.48);
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+    input[type="range"] {
+      width: 130px;
+      accent-color: #ffffff;
+    }
+    .segmented {
+      display: flex;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .seg-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.65);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: #ffffff;
+      color: #000000;
+      font-weight: 600;
+    }
+    .switch {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .slider-round {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 26px;
+      transition: 0.2s;
+      cursor: pointer;
+    }
+    .slider-round::before {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    .switch input:checked + .slider-round {
+      background: #34c759;
+    }
+    .switch input:checked + .slider-round::before {
+      transform: translateX(20px);
+    }
+  </style>
 </head>
 <body>
-<canvas id="c"></canvas>
+  <div id="app">
+    <canvas id="scene"></canvas>
 
-<button id="gearBtn" aria-label="Настройки">⚙️</button>
+    <div id="clock-layer">
+      <div id="clock-time">00:00</div>
+      <div id="clock-meta"></div>
+    </div>
 
-<div id="settingsPanel">
-  <div class="card">
-    <h2>Настройки заставки</h2>
+    <div id="ui-controls">
+      <button class="icon-btn" id="btn-fullscreen" title="На весь экран">⛶</button>
+      <button class="icon-btn" id="btn-settings" title="Настройки">⚙️</button>
+    </div>
 
-    <div>
-      <div class="section-title">
-        <span>Сейчас на экране (до 6 шт.)</span>
-        <span id="rosterCount">1 / 6</span>
+    <div id="settings-panel">
+      <div class="panel-header">
+        <div class="panel-title">Настройки заставки</div>
+        <button class="icon-btn" id="btn-close-settings">✕</button>
       </div>
-      <div class="roster-bar" id="rosterBar"></div>
-    </div>
 
-    <div>
-      <div class="section-title">Добавить персонажа на экран</div>
-      <div class="presets" id="presetsGrid">
-        <button class="preset-btn" data-type="ram" title="Баран">
-          <img src="app/src/main/res/drawable-nodpi/ram.png" alt="Ram">
-        </button>
-        <button class="preset-btn" data-type="dvd" title="DVD">
-          <span style="font-size:15px;font-weight:900;letter-spacing:1px;color:#fff;">DVD</span>
-        </button>
-        <button class="preset-btn" data-type="emoji" data-val="🐸" title="Лягушка">🐸</button>
-        <button class="preset-btn" data-type="emoji" data-val="🗿" title="Моаи">🗿</button>
-        <button class="preset-btn" data-type="emoji" data-val="🤡" title="Клоун">🤡</button>
-        <button class="preset-btn" data-type="emoji" data-val="🦆" title="Утка">🦆</button>
-        <button class="preset-btn" data-type="emoji" data-val="💀" title="Череп">💀</button>
-        <button class="preset-btn" data-type="emoji" data-val="🔥" title="Огонь">🔥</button>
+      <div class="section">
+        <div class="section-title">Сейчас на экране (до 6 шт.)</div>
+        <div class="flock-strip" id="flock-strip"></div>
+
+        <div class="presets-grid" id="presets-grid">
+          <button class="preset-btn" data-preset="ram"><span class="preset-icon">🐏</span><span>Баран</span></button>
+          <button class="preset-btn" data-preset="dvd"><span class="preset-icon">📀</span><span>DVD</span></button>
+          <button class="preset-btn" data-preset="ufo"><span class="preset-icon">🛸</span><span>НЛО</span></button>
+          <button class="preset-btn" data-preset="cat"><span class="preset-icon">🐈‍⬛</span><span>Кот</span></button>
+          <button class="preset-btn" data-preset="ghost"><span class="preset-icon">👻</span><span>Призрак</span></button>
+          <button class="preset-btn" data-preset="skull"><span class="preset-icon">💀</span><span>Череп</span></button>
+          <button class="preset-btn" data-preset="planet"><span class="preset-icon">🪐</span><span>Сатурн</span></button>
+          <button class="preset-btn" data-preset="fire"><span class="preset-icon">🔥</span><span>Огонь</span></button>
+        </div>
+
+        <label class="upload-btn" for="file-input">
+          + Загрузить свои фото из галереи (можно несколько)
+        </label>
+        <input type="file" id="file-input" accept="image/*" multiple style="display:none" />
+      </div>
+
+      <div class="section">
+        <div class="section-title">Циферблат (AOD)</div>
+        <div class="control-row">
+          <div>
+            <div class="control-label">Показывать часы</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="opt-clock-visible" checked />
+            <span class="slider-round"></span>
+          </label>
+        </div>
+
+        <div class="control-row">
+          <div>
+            <div class="control-label">Режим часов</div>
+            <div class="control-sub">Статичные со сдвигом или летающие с физикой и переворотом</div>
+          </div>
+          <div class="segmented" id="clock-mode-seg">
+            <button class="seg-btn active" data-mode="static">Статичные</button>
+            <button class="seg-btn" data-mode="physics">Подвижные</button>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <div>
+            <div class="control-label">Дата и заряд батареи</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="opt-clock-meta" checked />
+            <span class="slider-round"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Физика, рамки и эффекты</div>
+
+        <div class="control-row">
+          <div>
+            <div class="control-label">Размер персонажей: <span id="val-size">86</span> px</div>
+          </div>
+          <input type="range" id="opt-size" min="48" max="150" value="86" />
+        </div>
+
+        <div class="control-row">
+          <div>
+            <div class="control-label">Калибровка отступа рамки: <span id="val-padding">4</span> px</div>
+            <div class="control-sub">Запас от краев экрана, чтобы картинки и часы не проваливались за рамки</div>
+          </div>
+          <input type="range" id="opt-padding" min="0" max="24" value="4" />
+        </div>
+
+        <div class="control-row">
+          <div>
+            <div class="control-label">Сила вибрации: <span id="val-vibe">30</span> мс</div>
+            <div class="control-sub">В режиме «Не беспокоить» разрешите вибрацию для Chrome в настройках Android</div>
+          </div>
+          <input type="range" id="opt-vibe" min="0" max="80" step="5" value="30" />
+        </div>
+
+        <div class="control-row">
+          <div>
+            <div class="control-label">Эффекты ударов и радужный шлейф</div>
+            <div class="control-sub">Вспышка рамки, угловой джекпот и шлейф при ускорении</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="opt-fx" checked />
+            <span class="slider-round"></span>
+          </label>
+        </div>
+
+        <div class="control-row">
+          <div>
+            <div class="control-label">Магнит при удержании пальца</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="opt-magnet" checked />
+            <span class="slider-round"></span>
+          </label>
+        </div>
       </div>
     </div>
-
-    <div>
-      <label class="upload-btn">
-        📁 Загрузить своё фото с телефона (можно несколько)
-        <input type="file" id="fileInput" accept="image/*" multiple style="display:none;">
-      </label>
-    </div>
-
-    <div class="slider-row">
-      <div class="slider-header">
-        <span>Чувствительность встряхивания</span>
-        <span id="shakeLabel">50%</span>
-      </div>
-      <input type="range" id="shakeSlider" min="0" max="100" step="10" value="50">
-    </div>
-
-    <div class="slider-row">
-      <div class="slider-header">
-        <span>Вибрация при ударе о рамку</span>
-        <span id="vibLabel">40%</span>
-      </div>
-      <input type="range" id="vibSlider" min="0" max="100" step="10" value="40">
-    </div>
-
-    <div class="hint-note">
-      💡 Если в режиме «Не беспокоить» Android блокирует системный вибромотор, в системе vivo откройте: <b>Настройки → Звук и вибрация → Не беспокоить → Исключения / Разрешить вибрацию</b> (либо добавьте Chrome в исключения), чтобы система не глушила виброотклик.
-    </div>
-
-    <div class="slider-row">
-      <div class="slider-header">
-        <span>Калибровка отступа рамки</span>
-        <span id="marginLabel">4 px</span>
-      </div>
-      <input type="range" id="marginSlider" min="0" max="24" step="2" value="4">
-    </div>
-
-    <label class="toggle-row">
-      <span>Неоновые вспышки и шлейф кометы</span>
-      <input type="checkbox" id="fxToggle" checked>
-    </label>
-
-    <label class="toggle-row">
-      <span>Дата и заряд батареи под часами</span>
-      <input type="checkbox" id="infoToggle" checked>
-    </label>
-
-    <button class="close-btn" id="closeSettings">Готово</button>
   </div>
-</div>
 
-<script>
-const canvas = document.getElementById('c');
-const ctx = canvas.getContext('2d');
-const gearBtn = document.getElementById('gearBtn');
-const settingsPanel = document.getElementById('settingsPanel');
+  <script>
+    const RAINBOW_COLORS = [
+      "#FF2A55", // красный
+      "#FF7A00", // оранжевый
+      "#FFD600", // желтый
+      "#00E676", // зеленый
+      "#00E5FF", // голубой
+      "#2979FF", // синий
+      "#D500F9"  // фиолетовый
+    ];
 
-const rosterBar = document.getElementById('rosterBar');
-const rosterCount = document.getElementById('rosterCount');
-const shakeSlider = document.getElementById('shakeSlider');
-const shakeLabel = document.getElementById('shakeLabel');
-const vibSlider = document.getElementById('vibSlider');
-const vibLabel = document.getElementById('vibLabel');
-const marginSlider = document.getElementById('marginSlider');
-const marginLabel = document.getElementById('marginLabel');
-const fxToggle = document.getElementById('fxToggle');
-const infoToggle = document.getElementById('infoToggle');
-const fileInput = document.getElementById('fileInput');
+    const BASE_SPEED = 2.35;
+    const BOOST_THRESHOLD = 3.35;
+    const MAX_FLOCK = 6;
+    const STORAGE_KEY = "aod_screensaver_v6";
 
-let W = window.innerWidth;
-let H = window.innerHeight;
-let dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const DEFAULT_STATE = {
+      items: [{ type: "preset", value: "ram" }],
+      clockVisible: true,
+      clockMode: "static", // "static" | "physics"
+      clockMeta: true,
+      size: 86,
+      edgePadding: 4,
+      vibeMs: 30,
+      fxEnabled: true,
+      magnetEnabled: true
+    };
 
-function resize() {
-  const rect = document.documentElement.getBoundingClientRect();
-  W = Math.floor(rect.width || window.innerWidth);
-  H = Math.floor(rect.height || window.innerHeight);
-  dpr = Math.min(window.devicePixelRatio || 1, 3);
-  canvas.width = W * dpr;
-  canvas.height = H * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-}
-resize();
-window.addEventListener('resize', resize);
-if (window.visualViewport) {
-  window.visualViewport.addEventListener('resize', resize);
-}
+    let state = loadState();
 
-function lockPortrait() {
-  if (screen.orientation && screen.orientation.lock) {
-    screen.orientation.lock('portrait').catch(() => {});
-  }
-}
-
-const MAX_ENTITIES = 6;
-const TARGET_AREA = 104 * 104;
-
-// 7 цветов радуги для случайного выбора шлейфа кометы
-const RAINBOW_COLORS = [
-  '#ff2a55', // Красный
-  '#ff8c1a', // Оранжевый
-  '#ffe600', // Желтый
-  '#00e676', // Зеленый
-  '#00e5ff', // Голубой
-  '#2979ff', // Синий
-  '#d500f9'  // Фиолетовый
-];
-
-// Подбираем случайный цвет радуги, которого сейчас нет у других ускоренных персонажей
-function pickUniqueRainbowColor(excludeEnt) {
-  const usedColors = new Set();
-  for (const other of entities) {
-    if (other !== excludeEnt && other.boosted && other.cometColor) {
-      usedColors.add(other.cometColor);
-    }
-  }
-  const available = RAINBOW_COLORS.filter(c => !usedColors.has(c));
-  const pool = available.length > 0 ? available : RAINBOW_COLORS;
-  return pool[Math.floor(Math.random() * pool.length)];
-}
-
-function loadSavedRoster() {
-  try {
-    const raw = localStorage.getItem('aod_roster_v2');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed.slice(0, MAX_ENTITIES);
-    }
-  } catch (e) {}
-  return [{ type: 'ram', val: '' }];
-}
-
-let state = {
-  roster: loadSavedRoster(),
-  shakeSens: parseInt(localStorage.getItem('aod_shake') ?? '50', 10),
-  vibPower: parseInt(localStorage.getItem('aod_vib') ?? '40', 10),
-  borderMargin: parseInt(localStorage.getItem('aod_margin') ?? '4', 10),
-  fxEnabled: localStorage.getItem('aod_fx') !== '0',
-  infoEnabled: localStorage.getItem('aod_info') !== '0'
-};
-
-function saveRoster() {
-  try {
-    localStorage.setItem('aod_roster_v2', JSON.stringify(state.roster));
-  } catch (e) {}
-}
-
-function computeTrimBox(img) {
-  try {
-    const oc = document.createElement('canvas');
-    const sw = Math.min(img.width, 200);
-    const sh = Math.min(img.height, 200);
-    oc.width = sw;
-    oc.height = sh;
-    const octx = oc.getContext('2d');
-    octx.drawImage(img, 0, 0, sw, sh);
-    const data = octx.getImageData(0, 0, sw, sh).data;
-    let minX = sw, minY = sh, maxX = 0, maxY = 0;
-    let found = false;
-    for (let y = 0; y < sh; y++) {
-      for (let x = 0; x < sw; x++) {
-        if (data[(y * sw + x) * 4 + 3] > 25) {
-          if (x < minX) minX = x;
-          if (x > maxX) maxX = x;
-          if (y < minY) minY = y;
-          if (y > maxY) maxY = y;
-          found = true;
-        }
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return { ...structuredClone(DEFAULT_STATE), ...parsed };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
       }
     }
-    if (!found) return null;
-    return {
-      sx: (minX / sw) * img.width,
-      sy: (minY / sh) * img.height,
-      sw: Math.max(1, ((maxX - minX + 1) / sw) * img.width),
-      sh: Math.max(1, ((maxY - minY + 1) / sh) * img.height)
-    };
-  } catch (e) {
-    return null;
-  }
-}
 
-let entities = [];
-let wallFlashes = [];
-let sparks = [];
-
-// Активация режима ускорения с уникальным радужным шлейфом
-function activateCometBoost(ent) {
-  if (!ent.boosted) {
-    ent.boosted = true;
-    ent.cometColor = pickUniqueRainbowColor(ent);
-    ent.trail.length = 0;
-  } else if (!ent.cometColor) {
-    ent.cometColor = pickUniqueRainbowColor(ent);
-  }
-}
-
-function createEntityFromItem(item, index) {
-  const dir = Math.random() * Math.PI * 2;
-  const spd = 2.3;
-  const ent = {
-    type: item.type,
-    val: item.val || '',
-    img: null,
-    trimBox: null,
-    w: 88,
-    h: 88,
-    x: Math.max(24, Math.min(W - 120, Math.random() * (W - 110))),
-    y: Math.max(70, Math.min(H - 130, Math.random() * (H - 120))),
-    vx: Math.cos(dir) * spd,
-    vy: Math.sin(dir) * spd,
-    angle: 0,
-    angVel: (Math.random() > 0.5 ? 1 : -1) * 0.008,
-    color: RAINBOW_COLORS[index % RAINBOW_COLORS.length],
-    boosted: false,
-    cometColor: null,
-    trail: []
-  };
-
-  if (item.type === 'dvd') {
-    ent.w = 112;
-    ent.h = 52;
-  } else if (item.type === 'ram' || item.type === 'custom') {
-    const img = new Image();
-    img.src = item.type === 'ram' ? 'app/src/main/res/drawable-nodpi/ram.png' : item.val;
-    img.onload = () => {
-      ent.img = img;
-      ent.trimBox = computeTrimBox(img);
-      const srcW = ent.trimBox ? ent.trimBox.sw : img.width;
-      const srcH = ent.trimBox ? ent.trimBox.sh : img.height;
-      const ratio = srcW / srcH;
-      const h = Math.sqrt(TARGET_AREA / ratio);
-      const w = h * ratio;
-      ent.w = Math.round(w);
-      ent.h = Math.round(h);
-    };
-  }
-  return ent;
-}
-
-function rebuildEntities() {
-  entities = state.roster.map((item, idx) => createEntityFromItem(item, idx));
-}
-
-function addCharacterToRoster(type, val = '') {
-  if (state.roster.length >= MAX_ENTITIES) {
-    state.roster.shift();
-    entities.shift();
-  }
-  const item = { type, val };
-  state.roster.push(item);
-  entities.push(createEntityFromItem(item, entities.length));
-  saveRoster();
-  renderRosterUI();
-}
-
-function removeCharacterFromRoster(index) {
-  if (state.roster.length <= 1) return;
-  state.roster.splice(index, 1);
-  entities.splice(index, 1);
-  saveRoster();
-  renderRosterUI();
-}
-
-function renderRosterUI() {
-  rosterCount.textContent = `${state.roster.length} / ${MAX_ENTITIES}`;
-  rosterBar.innerHTML = '';
-
-  state.roster.forEach((item, idx) => {
-    const slot = document.createElement('div');
-    slot.className = 'roster-item';
-
-    if (item.type === 'ram') {
-      const im = document.createElement('img');
-      im.src = 'app/src/main/res/drawable-nodpi/ram.png';
-      slot.appendChild(im);
-    } else if (item.type === 'custom') {
-      const im = document.createElement('img');
-      im.src = item.val;
-      slot.appendChild(im);
-    } else if (item.type === 'dvd') {
-      const sp = document.createElement('span');
-      sp.style.fontSize = '13px';
-      sp.style.fontWeight = '900';
-      sp.textContent = 'DVD';
-      slot.appendChild(sp);
-    } else {
-      slot.textContent = item.val || '🐸';
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn("Storage limit reached", e);
+      }
     }
 
-    if (state.roster.length > 1) {
-      const del = document.createElement('button');
-      del.className = 'roster-remove';
-      del.textContent = '×';
-      del.title = 'Убрать';
-      del.addEventListener('click', (e) => {
-        e.stopPropagation();
-        removeCharacterFromRoster(idx);
+    // --- Создание изображений и обрезка прозрачных полей ---
+    function createPresetDataUrl(preset) {
+      const c = document.createElement("canvas");
+      c.width = 220;
+      c.height = 220;
+      const ctx = c.getContext("2d");
+
+      if (preset === "dvd") {
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 italic 64px Arial, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("DVD", 110, 88);
+        ctx.beginPath();
+        ctx.ellipse(110, 134, 68, 15, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#000000";
+        ctx.font = "700 15px Arial, sans-serif";
+        ctx.fillText("VIDEO", 110, 135);
+      } else {
+        const map = {
+          ram: "🐏",
+          ufo: "🛸",
+          cat: "🐈‍⬛",
+          ghost: "👻",
+          skull: "💀",
+          planet: "🪐",
+          fire: "🔥"
+        };
+        const emoji = map[preset] || "🐏";
+        ctx.font = "155px Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(emoji, 110, 116);
+      }
+      return c.toDataURL("image/png");
+    }
+
+    function loadImageTrimmed(src) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const w = img.naturalWidth || 128;
+          const h = img.naturalHeight || 128;
+          const temp = document.createElement("canvas");
+          temp.width = w;
+          temp.height = h;
+          const tctx = temp.getContext("2d");
+          tctx.drawImage(img, 0, 0);
+
+          const data = tctx.getImageData(0, 0, w, h).data;
+          let minX = w, minY = h, maxX = -1, maxY = -1;
+          for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+              const alpha = data[(y * w + x) * 4 + 3];
+              if (alpha > 14) {
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+              }
+            }
+          }
+
+          if (maxX < minX || maxY < minY) {
+            minX = 0; minY = 0; maxX = w - 1; maxY = h - 1;
+          }
+
+          const cropW = maxX - minX + 1;
+          const cropH = maxY - minY + 1;
+          const out = document.createElement("canvas");
+          out.width = cropW;
+          out.height = cropH;
+          out.getContext("2d").drawImage(temp, minX, minY, cropW, cropH, 0, 0, cropW, cropH);
+
+          const finalImg = new Image();
+          finalImg.onload = () => resolve({ img: finalImg, aspect: cropW / cropH, src: out.toDataURL("image/png") });
+          finalImg.src = out.toDataURL("image/png");
+        };
+        img.src = src;
       });
-      slot.appendChild(del);
     }
 
-    rosterBar.appendChild(slot);
-  });
-}
-
-function updateUI() {
-  shakeSlider.value = state.shakeSens;
-  shakeLabel.textContent = state.shakeSens === 0 ? 'Выкл' : `${state.shakeSens}%`;
-
-  vibSlider.value = state.vibPower;
-  vibLabel.textContent = state.vibPower === 0 ? 'Выкл' : `${state.vibPower}%`;
-
-  marginSlider.value = state.borderMargin;
-  marginLabel.textContent = `${state.borderMargin} px`;
-
-  fxToggle.checked = state.fxEnabled;
-  infoToggle.checked = state.infoEnabled;
-
-  renderRosterUI();
-}
-
-rebuildEntities();
-updateUI();
-
-document.querySelectorAll('.preset-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    addCharacterToRoster(btn.dataset.type, btn.dataset.val || '');
-  });
-});
-
-function resizeImageHighQuality(img, maxSide) {
-  let curW = img.width;
-  let curH = img.height;
-  const scale = Math.min(1, maxSide / Math.max(curW, curH));
-  const targetW = Math.round(curW * scale);
-  const targetH = Math.round(curH * scale);
-
-  let canvasStep = document.createElement('canvas');
-  canvasStep.width = curW;
-  canvasStep.height = curH;
-  let stepCtx = canvasStep.getContext('2d');
-  stepCtx.drawImage(img, 0, 0);
-
-  while (curW * 0.5 > targetW) {
-    const nextW = Math.round(curW * 0.5);
-    const nextH = Math.round(curH * 0.5);
-    const nextCanvas = document.createElement('canvas');
-    nextCanvas.width = nextW;
-    nextCanvas.height = nextH;
-    const nCtx = nextCanvas.getContext('2d');
-    nCtx.imageSmoothingEnabled = true;
-    nCtx.imageSmoothingQuality = 'high';
-    nCtx.drawImage(canvasStep, 0, 0, curW, curH, 0, 0, nextW, nextH);
-    canvasStep = nextCanvas;
-    curW = nextW;
-    curH = nextH;
-  }
-
-  const finalCanvas = document.createElement('canvas');
-  finalCanvas.width = targetW;
-  finalCanvas.height = targetH;
-  const fCtx = finalCanvas.getContext('2d');
-  fCtx.imageSmoothingEnabled = true;
-  fCtx.imageSmoothingQuality = 'high';
-  fCtx.drawImage(canvasStep, 0, 0, curW, curH, 0, 0, targetW, targetH);
-  return finalCanvas.toDataURL('image/png');
-}
-
-fileInput.addEventListener('change', (e) => {
-  const files = Array.from(e.target.files || []);
-  if (files.length === 0) return;
-
-  files.slice(0, MAX_ENTITIES).forEach(file => {
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const tempImg = new Image();
-      tempImg.onload = () => {
-        const compressed = resizeImageHighQuality(tempImg, 360);
-        addCharacterToRoster('custom', compressed);
-      };
-      tempImg.src = ev.target.result;
-    };
-    reader.readAsDataURL(file);
-  });
-  fileInput.value = '';
-});
-
-shakeSlider.addEventListener('input', () => {
-  state.shakeSens = parseInt(shakeSlider.value, 10);
-  localStorage.setItem('aod_shake', state.shakeSens);
-  updateUI();
-});
-
-vibSlider.addEventListener('input', () => {
-  state.vibPower = parseInt(vibSlider.value, 10);
-  localStorage.setItem('aod_vib', state.vibPower);
-  updateUI();
-  triggerVibrate(1.0);
-});
-
-marginSlider.addEventListener('input', () => {
-  state.borderMargin = parseInt(marginSlider.value, 10);
-  localStorage.setItem('aod_margin', state.borderMargin);
-  updateUI();
-});
-
-fxToggle.addEventListener('change', () => {
-  state.fxEnabled = fxToggle.checked;
-  localStorage.setItem('aod_fx', state.fxEnabled ? '1' : '0');
-});
-
-infoToggle.addEventListener('change', () => {
-  state.infoEnabled = infoToggle.checked;
-  localStorage.setItem('aod_info', state.infoEnabled ? '1' : '0');
-});
-
-function triggerVibrate(intensityScale = 1.0, isJackpot = false) {
-  if (state.vibPower <= 0) return;
-  const vibFn = navigator.vibrate || navigator.webkitVibrate || navigator.mozVibrate;
-  if (!vibFn) return;
-
-  const baseMs = 12 + (state.vibPower / 100) * 58;
-  const duration = Math.round(Math.min(85, Math.max(10, baseMs * intensityScale)));
-
-  try {
-    if (isJackpot) {
-      vibFn.call(navigator, [duration, 40, Math.round(duration * 1.4)]);
-    } else {
-      vibFn.call(navigator, [duration]);
+    function compressUploadedFile(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 260;
+            let w = img.naturalWidth;
+            let h = img.naturalHeight;
+            if (w > maxDim || h > maxDim) {
+              const scale = maxDim / Math.max(w, h);
+              w = Math.round(w * scale);
+              h = Math.round(h * scale);
+            }
+            const c = document.createElement("canvas");
+            c.width = w;
+            c.height = h;
+            c.getContext("2d").drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL("image/png"));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
     }
-  } catch (e) {}
-}
 
-// Батарея
-let batteryLevel = null;
-let batteryCharging = false;
-if (navigator.getBattery) {
-  navigator.getBattery().then(bat => {
-    const updateBat = () => {
-      batteryLevel = Math.round(bat.level * 100);
-      batteryCharging = bat.charging;
-    };
-    updateBat();
-    bat.addEventListener('levelchange', updateBat);
-    bat.addEventListener('chargingchange', updateBat);
-  }).catch(() => {});
-}
+    // --- DOM и Canvas ---
+    const appEl = document.getElementById("app");
+    const canvas = document.getElementById("scene");
+    const ctx = canvas.getContext("2d");
+    const clockLayer = document.getElementById("clock-layer");
+    const clockTimeEl = document.getElementById("clock-time");
+    const clockMetaEl = document.getElementById("clock-meta");
+    const uiControls = document.getElementById("ui-controls");
 
-// Физика инерции "шарика в коробке"
-const BASE_SPEED = 2.3;
-const BOOST_THRESHOLD = 3.4; // Выше этой скорости персонаж считается ускоренным и тянет шлейф
-const MAX_SPEED = 22.0;
-const RESTITUTION = 0.85;
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 3);
 
-let lastMinute = -1;
-let clockOffsetX = 0;
-let clockOffsetY = 0;
-
-function updateClockShift(currentMinute) {
-  if (currentMinute !== lastMinute) {
-    lastMinute = currentMinute;
-    clockOffsetX = Math.round((Math.random() - 0.5) * 44);
-    clockOffsetY = Math.round((Math.random() - 0.5) * 36);
-  }
-}
-
-let lastMotionTime = 0;
-window.addEventListener('devicemotion', (e) => {
-  if (state.shakeSens === 0 || settingsPanel.classList.contains('open')) return;
-  const acc = e.acceleration;
-  if (!acc || acc.x === null || acc.y === null) return;
-
-  const now = performance.now();
-  const dt = lastMotionTime ? Math.min((now - lastMotionTime) / 1000, 0.05) : 0.016;
-  lastMotionTime = now;
-
-  const ax = Math.abs(acc.x) > 1.3 ? acc.x : 0;
-  const ay = Math.abs(acc.y) > 1.3 ? acc.y : 0;
-  if (ax === 0 && ay === 0) return;
-
-  const gain = (state.shakeSens / 50) * 58.0;
-  for (let i = 0; i < entities.length; i++) {
-    const ent = entities[i];
-    if (ent === draggedEntity) continue;
-    ent.vx += (-ax) * gain * dt;
-    ent.vy += (ay) * gain * dt;
-    if (Math.hypot(ent.vx, ent.vy) > BOOST_THRESHOLD) {
-      activateCometBoost(ent);
+    function updateViewportSize() {
+      const rect = appEl.getBoundingClientRect();
+      viewW = rect.width || window.innerWidth;
+      viewH = rect.height || window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 3);
+      canvas.width = Math.round(viewW * dpr);
+      canvas.height = Math.round(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
-  }
-});
 
-// Интерактив: бросок персонажа + магнит пальца
-let hideTimer = null;
-let draggedEntity = null;
-let magnetPos = null;
-let touchStartTime = 0;
-let touchMoved = false;
-let pointerHistory = [];
-
-function enterFullScreen() {
-  if (settingsPanel.classList.contains('open')) return;
-  gearBtn.classList.remove('visible');
-  if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-    document.documentElement.requestFullscreen().then(lockPortrait).catch(() => {});
-  }
-}
-
-function exitFullScreenSafe() {
-  if (document.fullscreenElement && document.exitFullscreen) {
-    document.exitFullscreen().catch(() => {});
-  }
-}
-
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) exitFullScreenSafe();
-});
-window.addEventListener('pagehide', exitFullScreenSafe);
-window.addEventListener('blur', exitFullScreenSafe);
-
-canvas.addEventListener('touchstart', (e) => {
-  if (settingsPanel.classList.contains('open')) return;
-  if (e.touches.length === 0) return;
-
-  const t = e.touches[0];
-  const tx = t.clientX;
-  const ty = t.clientY;
-  touchStartTime = performance.now();
-  touchMoved = false;
-  draggedEntity = null;
-  magnetPos = null;
-
-  const pad = 28;
-  for (let i = entities.length - 1; i >= 0; i--) {
-    const ent = entities[i];
-    if (tx >= ent.x - pad && tx <= ent.x + ent.w + pad &&
-        ty >= ent.y - pad && ty <= ent.y + ent.h + pad) {
-      draggedEntity = ent;
-      ent.vx = 0;
-      ent.vy = 0;
-      ent.boosted = false;
-      ent.cometColor = null;
-      ent.trail.length = 0;
-      pointerHistory = [{ x: tx, y: ty, t: touchStartTime }];
-      break;
+    updateViewportSize();
+    window.addEventListener("resize", updateViewportSize);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", updateViewportSize);
     }
-  }
 
-  if (!draggedEntity) {
-    magnetPos = { x: tx, y: ty };
-  }
-}, { passive: true });
-
-canvas.addEventListener('touchmove', (e) => {
-  if (e.touches.length === 0) return;
-  const t = e.touches[0];
-  const tx = t.clientX;
-  const ty = t.clientY;
-
-  if (draggedEntity) {
-    touchMoved = true;
-    const m = state.borderMargin;
-    draggedEntity.x = Math.max(m, Math.min(W - draggedEntity.w - m, tx - draggedEntity.w / 2));
-    draggedEntity.y = Math.max(m, Math.min(H - draggedEntity.h - m, ty - draggedEntity.h / 2));
-
-    const now = performance.now();
-    pointerHistory.push({ x: tx, y: ty, t: now });
-    while (pointerHistory.length > 2 && now - pointerHistory[0].t > 85) {
-      pointerHistory.shift();
+    // --- Дата, время и батарея ---
+    let batteryLevelText = "";
+    if (navigator.getBattery) {
+      navigator.getBattery().then((bat) => {
+        const updateBat = () => {
+          const pct = Math.round(bat.level * 100);
+          batteryLevelText = bat.charging ? `⚡ ${pct}%` : `${pct}%`;
+          updateClockText();
+        };
+        updateBat();
+        bat.addEventListener("levelchange", updateBat);
+        bat.addEventListener("chargingchange", updateBat);
+      }).catch(() => {});
     }
-  } else if (magnetPos) {
-    if (Math.hypot(tx - magnetPos.x, ty - magnetPos.y) > 12) {
-      touchMoved = true;
+
+    function updateClockText() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      clockTimeEl.textContent = `${hh}:${mm}`;
+
+      if (state.clockMeta) {
+        const dateStr = now.toLocaleDateString("ru-RU", {
+          weekday: "short",
+          day: "numeric",
+          month: "short"
+        });
+        clockMetaEl.textContent = batteryLevelText ? `${dateStr} • ${batteryLevelText}` : dateStr;
+        clockMetaEl.style.display = "block";
+      } else {
+        clockMetaEl.style.display = "none";
+      }
+      measureClockEntity();
     }
-    magnetPos.x = tx;
-    magnetPos.y = ty;
-  }
-}, { passive: true });
 
-canvas.addEventListener('touchend', () => {
-  if (settingsPanel.classList.contains('open')) return;
+    // Сдвиг статичных часов раз в минуту (защита от выгорания OLED)
+    let staticShiftX = 0;
+    let staticShiftY = 0;
+    function updateStaticClockShift() {
+      if (state.clockMode !== "static") return;
+      staticShiftX = Math.round((Math.random() - 0.5) * 28);
+      staticShiftY = Math.round((Math.random() - 0.5) * 36);
+      clockLayer.style.transform = `translate(calc(-50% + ${staticShiftX}px), calc(-50% + ${staticShiftY}px))`;
+    }
 
-  if (draggedEntity) {
-    const now = performance.now();
-    if (pointerHistory.length >= 2) {
-      const first = pointerHistory[0];
-      const last = pointerHistory[pointerHistory.length - 1];
-      const dt = Math.max(12, now - first.t);
-      const throwVx = ((last.x - first.x) / dt) * 16.67;
-      const throwVy = ((last.y - first.y) / dt) * 16.67;
-      const throwSpeed = Math.hypot(throwVx, throwVy);
+    setInterval(() => {
+      updateClockText();
+      updateStaticClockShift();
+    }, 15000);
 
-      if (throwSpeed > 1.8) {
-        draggedEntity.vx = throwVx;
-        draggedEntity.vy = throwVy;
-        draggedEntity.angVel = (throwVx * 0.012);
-        if (throwSpeed > BOOST_THRESHOLD) {
-          activateCometBoost(draggedEntity);
+    // --- Сущности (персонажи + подвижные часы) ---
+    let entities = [];
+    let clockEntity = null;
+    let edgeFlashes = [];
+    let sparks = [];
+
+    function pickUniqueRainbowColor(excludeEntity) {
+      const used = new Set();
+      for (const ent of entities) {
+        if (ent !== excludeEntity && ent.boostColor) {
+          used.add(ent.boostColor);
+        }
+      }
+      const available = RAINBOW_COLORS.filter((c) => !used.has(c));
+      const pool = available.length > 0 ? available : RAINBOW_COLORS;
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function triggerBoost(ent, vx, vy, av) {
+      ent.vx = vx;
+      ent.vy = vy;
+      if (typeof av === "number") ent.av = av;
+      const spd = Math.hypot(ent.vx, ent.vy);
+      if (spd > BOOST_THRESHOLD) {
+        if (!ent.boostColor) {
+          ent.boostColor = pickUniqueRainbowColor(ent);
+        }
+      }
+    }
+
+    function measureClockEntity() {
+      if (!clockEntity) return;
+      const prevTransform = clockLayer.style.transform;
+      clockLayer.style.transform = "translate(0px, 0px) rotate(0rad)";
+      const rect = clockLayer.getBoundingClientRect();
+      clockEntity.baseW = Math.max(110, rect.width || 160);
+      clockEntity.baseH = Math.max(46, rect.height || 70);
+      clockLayer.style.transform = prevTransform;
+    }
+
+    function applyClockModeUI() {
+      clockLayer.style.display = state.clockVisible ? "block" : "none";
+
+      if (state.clockVisible && state.clockMode === "physics") {
+        clockLayer.classList.add("physics-mode");
+        if (!clockEntity) {
+          const angle = Math.random() * Math.PI * 2;
+          clockEntity = {
+            kind: "clock",
+            x: viewW * 0.5,
+            y: viewH * 0.35,
+            vx: Math.cos(angle) * BASE_SPEED,
+            vy: Math.sin(angle) * BASE_SPEED,
+            angle: (Math.random() - 0.5) * 0.3,
+            av: (Math.random() - 0.5) * 0.018,
+            baseW: 160,
+            baseH: 70,
+            trail: [],
+            boostColor: null,
+            accentColor: "#00E5FF"
+          };
+        }
+        measureClockEntity();
+        if (!entities.includes(clockEntity)) {
+          entities.push(clockEntity);
         }
       } else {
+        clockLayer.classList.remove("physics-mode");
+        clockLayer.style.left = "50%";
+        clockLayer.style.top = "50%";
+        clockLayer.style.transform = `translate(calc(-50% + ${staticShiftX}px), calc(-50% + ${staticShiftY}px))`;
+        if (clockEntity) {
+          entities = entities.filter((e) => e !== clockEntity);
+          clockEntity = null;
+        }
+      }
+    }
+
+    async function rebuildEntities() {
+      const spriteEntities = [];
+      const count = state.items.length;
+
+      for (let i = 0; i < count; i++) {
+        const item = state.items[i];
+        const rawSrc = item.type === "preset" ? createPresetDataUrl(item.value) : item.value;
+        const loaded = await loadImageTrimmed(rawSrc);
+
+        const maxSide = state.size;
+        let baseW, baseH;
+        if (loaded.aspect >= 1) {
+          baseW = maxSide;
+          baseH = maxSide / loaded.aspect;
+        } else {
+          baseH = maxSide;
+          baseW = maxSide * loaded.aspect;
+        }
+
+        const angle = (Math.PI * 2 * i) / Math.max(1, count) + 0.6;
+        const x = viewW * (0.25 + 0.5 * ((i + 0.5) / Math.max(1, count)));
+        const y = viewH * (0.35 + 0.3 * ((i % 2 === 0) ? 0.3 : 0.7));
+
+        spriteEntities.push({
+          kind: "sprite",
+          img: loaded.img,
+          aspect: loaded.aspect,
+          x,
+          y,
+          vx: Math.cos(angle) * BASE_SPEED,
+          vy: Math.sin(angle) * BASE_SPEED,
+          angle: (Math.random() - 0.5) * 0.4,
+          av: (Math.random() - 0.5) * 0.025,
+          baseW,
+          baseH,
+          trail: [],
+          boostColor: null,
+          accentColor: RAINBOW_COLORS[i % RAINBOW_COLORS.length]
+        });
+      }
+
+      entities = spriteEntities;
+      clockEntity = null;
+      applyClockModeUI();
+      renderFlockStrip();
+    }
+
+    function updateSpriteSizes() {
+      for (const ent of entities) {
+        if (ent.kind !== "sprite") continue;
+        const maxSide = state.size;
+        if (ent.aspect >= 1) {
+          ent.baseW = maxSide;
+          ent.baseH = maxSide / ent.aspect;
+        } else {
+          ent.baseH = maxSide;
+          ent.baseW = maxSide * ent.aspect;
+        }
+      }
+    }
+
+    // --- Габариты повернутого прямоугольника (точная защита от выхода за рамки) ---
+    function getRotatedHalfExtents(ent) {
+      const c = Math.abs(Math.cos(ent.angle));
+      const s = Math.abs(Math.sin(ent.angle));
+      const rotW = ent.baseW * c + ent.baseH * s;
+      const rotH = ent.baseW * s + ent.baseH * c;
+      return { hw: rotW * 0.5, hh: rotH * 0.5 };
+    }
+
+    // --- Вибрация и эффекты ---
+    function triggerVibe(pattern) {
+      if (state.vibeMs <= 0 || !navigator.vibrate) return;
+      try {
+        navigator.vibrate(pattern);
+      } catch {}
+    }
+
+    function addEdgeFlash(side, pos, color) {
+      if (!state.fxEnabled) return;
+      edgeFlashes.push({ side, pos, color, life: 1.0 });
+    }
+
+    function spawnCornerJackpot(x, y, color) {
+      if (!state.fxEnabled) return;
+      for (let i = 0; i < 26; i++) {
         const a = Math.random() * Math.PI * 2;
-        draggedEntity.vx = Math.cos(a) * BASE_SPEED;
-        draggedEntity.vy = Math.sin(a) * BASE_SPEED;
+        const spd = 1.5 + Math.random() * 5.5;
+        sparks.push({
+          x,
+          y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          color: RAINBOW_COLORS[i % RAINBOW_COLORS.length],
+          life: 1.0
+        });
       }
     }
-    draggedEntity = null;
-    pointerHistory = [];
-    magnetPos = null;
-    return;
-  }
 
-  if (magnetPos && touchMoved) {
-    for (const ent of entities) {
-      const dx = (ent.x + ent.w / 2) - magnetPos.x;
-      const dy = (ent.y + ent.h / 2) - magnetPos.y;
-      const dist = Math.max(20, Math.hypot(dx, dy));
-      ent.vx += (dx / dist) * 5.2;
-      ent.vy += (dy / dist) * 5.2;
-      if (Math.hypot(ent.vx, ent.vy) > BOOST_THRESHOLD) {
-        activateCometBoost(ent);
+    // --- Жесты: захват объекта (персонажа или часов), бросок и магнит ---
+    let draggedEntity = null;
+    let dragOffsetX = 0;
+    let dragOffsetY = 0;
+    let pointerHistory = [];
+    let magnetPoint = null;
+
+    function findEntityAt(px, py) {
+      for (let i = entities.length - 1; i >= 0; i--) {
+        const ent = entities[i];
+        const { hw, hh } = getRotatedHalfExtents(ent);
+        const pad = 16;
+        if (Math.abs(px - ent.x) <= hw + pad && Math.abs(py - ent.y) <= hh + pad) {
+          return ent;
+        }
       }
+      return null;
     }
-  }
-  magnetPos = null;
 
-  const tapDuration = performance.now() - touchStartTime;
-  if (!touchMoved && tapDuration < 320) {
-    if (document.fullscreenElement) {
-      exitFullScreenSafe();
-      gearBtn.classList.add('visible');
-      clearTimeout(hideTimer);
-      hideTimer = setTimeout(enterFullScreen, 4000);
-    } else {
-      if (!gearBtn.classList.contains('visible')) {
-        gearBtn.classList.add('visible');
-        clearTimeout(hideTimer);
-        hideTimer = setTimeout(enterFullScreen, 4000);
-      } else {
-        enterFullScreen();
+    canvas.addEventListener("pointerdown", (e) => {
+      if (document.getElementById("settings-panel").classList.contains("open")) return;
+      showUITemporarily();
+
+      const px = e.clientX;
+      const py = e.clientY;
+      const hit = findEntityAt(px, py);
+
+      if (hit) {
+        draggedEntity = hit;
+        dragOffsetX = hit.x - px;
+        dragOffsetY = hit.y - py;
+        hit.vx = 0;
+        hit.vy = 0;
+        hit.av = 0;
+        hit.boostColor = null;
+        hit.trail = [];
+        pointerHistory = [{ x: px, y: py, t: performance.now() }];
+      } else if (state.magnetEnabled) {
+        magnetPoint = { x: px, y: py };
       }
-    }
-  }
-});
-
-gearBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
-  clearTimeout(hideTimer);
-  settingsPanel.classList.add('open');
-});
-
-document.getElementById('closeSettings').addEventListener('click', () => {
-  settingsPanel.classList.remove('open');
-  enterFullScreen();
-});
-
-// Эффекты ударов
-function addWallFlash(side, pos, color, intensity) {
-  if (!state.fxEnabled) return;
-  wallFlashes.push({
-    side,
-    pos,
-    color,
-    alpha: Math.min(1, 0.35 + intensity * 0.65),
-    size: Math.min(180, 75 + intensity * 90)
-  });
-}
-
-function spawnJackpotSparks(cx, cy, color) {
-  if (!state.fxEnabled) return;
-  for (let i = 0; i < 22; i++) {
-    const ang = Math.random() * Math.PI * 2;
-    const spd = 2 + Math.random() * 6.5;
-    sparks.push({
-      x: cx,
-      y: cy,
-      vx: Math.cos(ang) * spd,
-      vy: Math.sin(ang) * spd,
-      life: 1.0,
-      color: i % 2 === 0 ? color : '#ffffff'
     });
-  }
-}
 
-const ruMonths = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
-const ruDays = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+    window.addEventListener("pointermove", (e) => {
+      const px = e.clientX;
+      const py = e.clientY;
 
-function drawClock() {
-  const now = new Date();
-  const min = now.getMinutes();
-  updateClockShift(min);
+      if (draggedEntity) {
+        const { hw, hh } = getRotatedHalfExtents(draggedEntity);
+        const pad = state.edgePadding;
+        draggedEntity.x = Math.max(hw + pad, Math.min(viewW - hw - pad, px + dragOffsetX));
+        draggedEntity.y = Math.max(hh + pad, Math.min(viewH - hh - pad, py + dragOffsetY));
 
-  const hh = String(now.getHours()).padStart(2, '0');
-  const mm = String(min).padStart(2, '0');
-  const cx = (W / 2) + clockOffsetX;
-  const cy = (H * 0.21) + clockOffsetY;
+        const now = performance.now();
+        pointerHistory.push({ x: px, y: py, t: now });
+        while (pointerHistory.length > 5 && now - pointerHistory[0].t > 90) {
+          pointerHistory.shift();
+        }
+      } else if (magnetPoint) {
+        magnetPoint.x = px;
+        magnetPoint.y = py;
+      }
+    });
 
-  ctx.fillStyle = 'rgba(215, 215, 215, 0.46)';
-  ctx.font = '300 62px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillText(`${hh}:${mm}`, cx, cy);
+    function releasePointer() {
+      if (draggedEntity) {
+        if (pointerHistory.length >= 2) {
+          const first = pointerHistory[0];
+          const last = pointerHistory[pointerHistory.length - 1];
+          const dt = Math.max(12, last.t - first.t);
+          let vx = ((last.x - first.x) / dt) * 16;
+          let vy = ((last.y - first.y) / dt) * 16;
+          const spd = Math.hypot(vx, vy);
 
-  if (state.infoEnabled) {
-    const dayStr = `${ruDays[now.getDay()]}, ${now.getDate()} ${ruMonths[now.getMonth()]}`;
-    const batStr = batteryLevel !== null ? `  •  ${batteryCharging ? '⚡' : ''}${batteryLevel}%` : '';
-    ctx.fillStyle = 'rgba(180, 180, 180, 0.34)';
-    ctx.font = '400 14px sans-serif';
-    ctx.fillText(dayStr + batStr, cx, cy + 26);
-  }
-}
+          if (spd > 1.2) {
+            const clamped = Math.min(spd, 24);
+            vx = (vx / spd) * clamped;
+            vy = (vy / spd) * clamped;
+            const spin = (vx * 0.012) + ((Math.random() - 0.5) * 0.04);
+            triggerBoost(draggedEntity, vx, vy, spin);
+          } else {
+            const a = Math.random() * Math.PI * 2;
+            draggedEntity.vx = Math.cos(a) * BASE_SPEED;
+            draggedEntity.vy = Math.sin(a) * BASE_SPEED;
+            draggedEntity.av = (Math.random() - 0.5) * 0.025;
+          }
+        }
+        draggedEntity = null;
+        pointerHistory = [];
+      }
 
-function handleWallHit(ent, side, impactSpeed) {
-  const intensity = Math.min(1.6, Math.max(0.25, impactSpeed / 10));
-  const spinDir = ent.angVel >= 0 ? -1 : 1;
-  ent.angVel = spinDir * (0.015 + Math.min(0.14, impactSpeed * 0.011));
+      if (magnetPoint) {
+        // Разлет при отпускании магнита
+        for (const ent of entities) {
+          const dx = ent.x - magnetPoint.x;
+          const dy = ent.y - magnetPoint.y;
+          const dist = Math.max(20, Math.hypot(dx, dy));
+          if (dist < 260) {
+            const impulse = 7.5 + Math.random() * 4.5;
+            triggerBoost(
+              ent,
+              (dx / dist) * impulse,
+              (dy / dist) * impulse,
+              (Math.random() - 0.5) * 0.14
+            );
+          }
+        }
+        magnetPoint = null;
+      }
+    }
 
-  if (ent.type === 'dvd') {
-    ent.color = RAINBOW_COLORS[Math.floor(Math.random() * RAINBOW_COLORS.length)];
-  }
+    window.addEventListener("pointerup", releasePointer);
+    window.addEventListener("pointercancel", releasePointer);
 
-  const activeColor = (ent.boosted && ent.cometColor) ? ent.cometColor : ent.color;
-  const m = state.borderMargin;
-  const nearLeft = ent.x <= m + 16;
-  const nearRight = ent.x + ent.w >= W - m - 16;
-  const nearTop = ent.y <= m + 16;
-  const nearBottom = ent.y + ent.h >= H - m - 16;
-  const isCorner = (nearLeft || nearRight) && (nearTop || nearBottom);
+    // --- Встряхивание телефона (ускоряет и персонажей, и подвижные часы) ---
+    let lastShakeTime = 0;
+    window.addEventListener("devicemotion", (e) => {
+      const acc = e.accelerationIncludingGravity || e.acceleration;
+      if (!acc) return;
+      const mag = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
+      const now = performance.now();
+      if (mag > 22 && now - lastShakeTime > 650) {
+        lastShakeTime = now;
+        for (const ent of entities) {
+          if (ent === draggedEntity) continue;
+          const a = Math.random() * Math.PI * 2;
+          const spd = 11 + Math.random() * 8;
+          triggerBoost(
+            ent,
+            Math.cos(a) * spd,
+            Math.sin(a) * spd,
+            (Math.random() - 0.5) * 0.22
+          );
+        }
+        triggerVibe([state.vibeMs, 40, state.vibeMs]);
+      }
+    });
 
-  const flashPos = (side === 'left' || side === 'right') ? (ent.y + ent.h / 2) : (ent.x + ent.w / 2);
-  addWallFlash(side, flashPos, activeColor, intensity);
+    // --- Главный цикл физики и отрисовки ---
+    function stepPhysics() {
+      const pad = state.edgePadding;
 
-  if (isCorner) {
-    spawnJackpotSparks(ent.x + ent.w / 2, ent.y + ent.h / 2, activeColor);
-    triggerVibrate(intensity, true);
-  } else {
-    triggerVibrate(intensity, false);
-  }
-}
+      // 1. Движение, магнит и отскоки от рамок
+      for (const ent of entities) {
+        if (ent === draggedEntity) continue;
 
-// Столкновения персонажей с передачей ускорения и шлейфа кометы
-function resolveEntityCollisions() {
-  if (entities.length < 2) return;
-
-  for (let i = 0; i < entities.length; i++) {
-    for (let j = i + 1; j < entities.length; j++) {
-      const a = entities[i];
-      const b = entities[j];
-      const rA = Math.min(a.w, a.h) * 0.44;
-      const rB = Math.min(b.w, b.h) * 0.44;
-      const minDist = rA + rB;
-
-      const ax = a.x + a.w / 2;
-      const ay = a.y + a.h / 2;
-      const bx = b.x + b.w / 2;
-      const by = b.y + b.h / 2;
-      const dx = bx - ax;
-      const dy = by - ay;
-      const dist = Math.hypot(dx, dy);
-
-      if (dist > 0.001 && dist < minDist) {
-        const nx = dx / dist;
-        const ny = dy / dist;
-        const overlap = (minDist - dist) * 0.5;
-
-        if (a !== draggedEntity) { a.x -= nx * overlap; a.y -= ny * overlap; }
-        if (b !== draggedEntity) { b.x += nx * overlap; b.y += ny * overlap; }
-
-        const rvx = b.vx - a.vx;
-        const rvy = b.vy - a.vy;
-        const velAlongNormal = rvx * nx + rvy * ny;
-
-        if (velAlongNormal < 0) {
-          const wasABoosted = a.boosted || Math.hypot(a.vx, a.vy) > BOOST_THRESHOLD;
-          const wasBBoosted = b.boosted || Math.hypot(b.vx, b.vy) > BOOST_THRESHOLD;
-
-          const imp = -1.9 * velAlongNormal * 0.5;
-          if (a !== draggedEntity) { a.vx -= imp * nx; a.vy -= imp * ny; }
-          if (b !== draggedEntity) { b.vx += imp * nx; b.vy += imp * ny; }
-
-          // Если один из столкнувшихся был ускорен — второй получает импульс и свой уникальный радужный шлейф
-          if (wasABoosted || wasBBoosted) {
-            if (Math.hypot(a.vx, a.vy) > BOOST_THRESHOLD) activateCometBoost(a);
-            if (Math.hypot(b.vx, b.vy) > BOOST_THRESHOLD) activateCometBoost(b);
+        if (magnetPoint && state.magnetEnabled) {
+          const dx = magnetPoint.x - ent.x;
+          const dy = magnetPoint.y - ent.y;
+          const dist = Math.max(18, Math.hypot(dx, dy));
+          ent.vx += (dx / dist) * 0.42;
+          ent.vy += (dy / dist) * 0.42;
+          ent.vx *= 0.94;
+          ent.vy *= 0.94;
+        } else {
+          // Плавное возвращение к базовой скорости
+          const spd = Math.hypot(ent.vx, ent.vy);
+          if (spd > BASE_SPEED) {
+            const nextSpd = Math.max(BASE_SPEED, spd * 0.986);
+            ent.vx = (ent.vx / spd) * nextSpd;
+            ent.vy = (ent.vy / spd) * nextSpd;
+          } else if (spd < BASE_SPEED && spd > 0.01) {
+            ent.vx = (ent.vx / spd) * BASE_SPEED;
+            ent.vy = (ent.vy / spd) * BASE_SPEED;
           }
 
-          if (Math.abs(velAlongNormal) > 3.5) {
-            triggerVibrate(0.35, false);
+          if (Math.abs(ent.av) > 0.025) {
+            ent.av *= 0.985;
+          }
+        }
+
+        ent.x += ent.vx;
+        ent.y += ent.vy;
+        ent.angle += ent.av;
+
+        const { hw, hh } = getRotatedHalfExtents(ent);
+        const minX = hw + pad;
+        const maxX = Math.max(minX, viewW - hw - pad);
+        const minY = hh + pad;
+        const maxY = Math.max(minY, viewH - hh - pad);
+
+        let hitX = false;
+        let hitY = false;
+        const activeColor = ent.boostColor || ent.accentColor;
+
+        if (ent.x <= minX) {
+          ent.x = minX;
+          ent.vx = Math.abs(ent.vx);
+          ent.av = (Math.random() - 0.5) * 0.05;
+          hitX = true;
+          addEdgeFlash("left", ent.y, activeColor);
+        } else if (ent.x >= maxX) {
+          ent.x = maxX;
+          ent.vx = -Math.abs(ent.vx);
+          ent.av = (Math.random() - 0.5) * 0.05;
+          hitX = true;
+          addEdgeFlash("right", ent.y, activeColor);
+        }
+
+        if (ent.y <= minY) {
+          ent.y = minY;
+          ent.vy = Math.abs(ent.vy);
+          ent.av = (Math.random() - 0.5) * 0.05;
+          hitY = true;
+          addEdgeFlash("top", ent.x, activeColor);
+        } else if (ent.y >= maxY) {
+          ent.y = maxY;
+          ent.vy = -Math.abs(ent.vy);
+          ent.av = (Math.random() - 0.5) * 0.05;
+          hitY = true;
+          addEdgeFlash("bottom", ent.x, activeColor);
+        }
+
+        if (hitX && hitY) {
+          spawnCornerJackpot(ent.x, ent.y, activeColor);
+          triggerVibe([state.vibeMs * 1.4, 45, state.vibeMs * 1.4]);
+        } else if (hitX || hitY) {
+          triggerVibe([state.vibeMs]);
+        }
+
+        // Обновление шлейфа строго при ускорении
+        const currentSpeed = Math.hypot(ent.vx, ent.vy);
+        if (state.fxEnabled && currentSpeed > BOOST_THRESHOLD) {
+          if (!ent.boostColor) {
+            ent.boostColor = pickUniqueRainbowColor(ent);
+          }
+          ent.trail.push({
+            x: ent.x,
+            y: ent.y,
+            angle: ent.angle,
+            color: ent.boostColor
+          });
+          if (ent.trail.length > 18) ent.trail.shift();
+        } else {
+          ent.boostColor = null;
+          if (ent.trail.length > 0) ent.trail.shift();
+        }
+      }
+
+      // 2. Упругие столкновения между всеми объектами (персонажи + подвижные часы)
+      for (let i = 0; i < entities.length; i++) {
+        for (let j = i + 1; j < entities.length; j++) {
+          const a = entities[i];
+          const b = entities[j];
+          const extA = getRotatedHalfExtents(a);
+          const extB = getRotatedHalfExtents(b);
+
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const overlapX = (extA.hw + extB.hw) * 0.86 - Math.abs(dx);
+          const overlapY = (extA.hh + extB.hh) * 0.86 - Math.abs(dy);
+
+          if (overlapX > 0 && overlapY > 0) {
+            let nx = 0, ny = 0;
+            if (overlapX < overlapY) {
+              nx = dx >= 0 ? 1 : -1;
+              const shift = overlapX * 0.5;
+              if (a !== draggedEntity) a.x -= nx * shift;
+              if (b !== draggedEntity) b.x += nx * shift;
+            } else {
+              ny = dy >= 0 ? 1 : -1;
+              const shift = overlapY * 0.5;
+              if (a !== draggedEntity) a.y -= ny * shift;
+              if (b !== draggedEntity) b.y += ny * shift;
+            }
+
+            const rvx = b.vx - a.vx;
+            const rvy = b.vy - a.vy;
+            const velAlongNormal = rvx * nx + rvy * ny;
+
+            if (velAlongNormal < 0) {
+              const impulse = -1.92 * velAlongNormal * 0.5;
+              const aWasFast = Math.hypot(a.vx, a.vy) > BOOST_THRESHOLD;
+              const bWasFast = Math.hypot(b.vx, b.vy) > BOOST_THRESHOLD;
+
+              if (a !== draggedEntity) {
+                a.vx -= impulse * nx;
+                a.vy -= impulse * ny;
+                a.av += (Math.random() - 0.5) * 0.06;
+              }
+              if (b !== draggedEntity) {
+                b.vx += impulse * nx;
+                b.vy += impulse * ny;
+                b.av += (Math.random() - 0.5) * 0.06;
+              }
+
+              // Передача радужного ускорения при ударе об ускоренный объект
+              if (aWasFast && b !== draggedEntity) {
+                triggerBoost(b, b.vx, b.vy, b.av);
+              }
+              if (bWasFast && a !== draggedEntity) {
+                triggerBoost(a, a.vx, a.vy, a.av);
+              }
+
+              triggerVibe([Math.max(12, Math.round(state.vibeMs * 0.65))]);
+            }
           }
         }
       }
     }
-  }
-}
 
-function drawWallFlashes() {
-  for (let i = wallFlashes.length - 1; i >= 0; i--) {
-    const f = wallFlashes[i];
-    f.alpha -= 0.045;
-    if (f.alpha <= 0) {
-      wallFlashes.splice(i, 1);
-      continue;
-    }
+    function renderScene() {
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, viewW, viewH);
 
-    ctx.save();
-    ctx.globalAlpha = f.alpha;
-    let grad;
-    if (f.side === 'left') {
-      grad = ctx.createRadialGradient(0, f.pos, 2, 0, f.pos, f.size);
-      grad.addColorStop(0, f.color);
-      grad.addColorStop(1, 'transparent');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, f.pos - f.size, 14, f.size * 2);
-    } else if (f.side === 'right') {
-      grad = ctx.createRadialGradient(W, f.pos, 2, W, f.pos, f.size);
-      grad.addColorStop(0, f.color);
-      grad.addColorStop(1, 'transparent');
-      ctx.fillStyle = grad;
-      ctx.fillRect(W - 14, f.pos - f.size, 14, f.size * 2);
-    } else if (f.side === 'top') {
-      grad = ctx.createRadialGradient(f.pos, 0, 2, f.pos, 0, f.size);
-      grad.addColorStop(0, f.color);
-      grad.addColorStop(1, 'transparent');
-      ctx.fillStyle = grad;
-      ctx.fillRect(f.pos - f.size, 0, f.size * 2, 14);
-    } else if (f.side === 'bottom') {
-      grad = ctx.createRadialGradient(f.pos, H, 2, f.pos, H, f.size);
-      grad.addColorStop(0, f.color);
-      grad.addColorStop(1, 'transparent');
-      ctx.fillStyle = grad;
-      ctx.fillRect(f.pos - f.size, H - 14, f.size * 2, 14);
-    }
-    ctx.restore();
-  }
-}
+      // Отрисовка радужных шлейфов ускорения (включая шлейф подвижных часов)
+      if (state.fxEnabled) {
+        for (const ent of entities) {
+          if (ent.trail.length < 2) continue;
+          const color = ent.boostColor || ent.trail[ent.trail.length - 1].color;
+          const maxR = Math.min(ent.baseW, ent.baseH) * 0.34;
 
-function drawSparks() {
-  for (let i = sparks.length - 1; i >= 0; i--) {
-    const s = sparks[i];
-    s.x += s.vx;
-    s.y += s.vy;
-    s.vx *= 0.95;
-    s.vy *= 0.95;
-    s.life -= 0.032;
-    if (s.life <= 0) {
-      sparks.splice(i, 1);
-      continue;
-    }
-    ctx.save();
-    ctx.globalAlpha = s.life;
-    ctx.fillStyle = s.color;
-    ctx.beginPath();
-    ctx.arc(s.x, s.y, 2.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-}
+          for (let i = 1; i < ent.trail.length; i++) {
+            const p0 = ent.trail[i - 1];
+            const p1 = ent.trail[i];
+            const ratio = i / ent.trail.length;
 
-function drawEntitySprite(ent) {
-  if ((ent.type === 'ram' || ent.type === 'custom') && ent.img) {
-    if (ent.trimBox) {
-      ctx.drawImage(
-        ent.img,
-        ent.trimBox.sx, ent.trimBox.sy, ent.trimBox.sw, ent.trimBox.sh,
-        -ent.w / 2, -ent.h / 2, ent.w, ent.h
-      );
-    } else {
-      ctx.drawImage(ent.img, -ent.w / 2, -ent.h / 2, ent.w, ent.h);
-    }
-  } else if (ent.type === 'dvd') {
-    ctx.fillStyle = ent.color;
-    ctx.font = 'italic 900 36px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('DVD', 0, -4);
-    ctx.beginPath();
-    ctx.ellipse(0, 17, 45, 5.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-  } else {
-    ctx.font = '76px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(ent.type === 'emoji' ? ent.val : '🐏', 0, 4);
-  }
-}
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.globalAlpha = ratio * 0.55;
+            ctx.lineWidth = Math.max(3, maxR * ratio);
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
 
-// Рисуем шлейф кометы только когда персонаж ускорен
-function drawCometTrail(ent) {
-  if (!state.fxEnabled || ent.trail.length < 2) return;
+      // Отрисовка неоновых вспышек рамки
+      for (let i = edgeFlashes.length - 1; i >= 0; i--) {
+        const f = edgeFlashes[i];
+        f.life -= 0.065;
+        if (f.life <= 0) {
+          edgeFlashes.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.strokeStyle = f.color;
+        ctx.shadowColor = f.color;
+        ctx.shadowBlur = 14;
+        ctx.globalAlpha = f.life * 0.9;
+        ctx.lineWidth = 4;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        const span = 55 * f.life;
+        if (f.side === "left") {
+          ctx.moveTo(2, f.pos - span);
+          ctx.lineTo(2, f.pos + span);
+        } else if (f.side === "right") {
+          ctx.moveTo(viewW - 2, f.pos - span);
+          ctx.lineTo(viewW - 2, f.pos + span);
+        } else if (f.side === "top") {
+          ctx.moveTo(f.pos - span, 2);
+          ctx.lineTo(f.pos + span, 2);
+        } else if (f.side === "bottom") {
+          ctx.moveTo(f.pos - span, viewH - 2);
+          ctx.lineTo(f.pos + span, viewH - 2);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
 
-  const trailColor = ent.cometColor || ent.color;
-  const baseRadius = Math.min(ent.w, ent.h) * 0.36;
+      // Отрисовка искр «углового джекпота»
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i];
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.vx *= 0.95;
+        sp.vy *= 0.95;
+        sp.life -= 0.032;
+        if (sp.life <= 0) {
+          sparks.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.fillStyle = sp.color;
+        ctx.globalAlpha = sp.life;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, 2.6 * sp.life + 1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
 
-  for (let t = 1; t < ent.trail.length; t++) {
-    const p0 = ent.trail[t - 1];
-    const p1 = ent.trail[t];
-    const ratio = t / ent.trail.length;
-
-    ctx.save();
-    ctx.strokeStyle = trailColor;
-    ctx.globalAlpha = ratio * 0.55;
-    ctx.lineWidth = baseRadius * ratio * 1.55;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(p0.x, p0.y);
-    ctx.lineTo(p1.x, p1.y);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  for (let t = 0; t < ent.trail.length - 1; t += 2) {
-    const tr = ent.trail[t];
-    const ratio = (t + 1) / ent.trail.length;
-    ctx.save();
-    ctx.globalAlpha = ratio * 0.25;
-    ctx.translate(tr.x, tr.y);
-    ctx.rotate(tr.angle);
-    drawEntitySprite(ent);
-    ctx.restore();
-  }
-}
-
-function loop() {
-  ctx.fillStyle = '#000000';
-  ctx.fillRect(0, 0, W, H);
-
-  drawClock();
-
-  const m = state.borderMargin;
-
-  for (let i = 0; i < entities.length; i++) {
-    const ent = entities[i];
-
-    if (magnetPos && ent !== draggedEntity) {
-      const dx = magnetPos.x - (ent.x + ent.w / 2);
-      const dy = magnetPos.y - (ent.y + ent.h / 2);
-      const dist = Math.max(30, Math.hypot(dx, dy));
-      ent.vx += (dx / dist) * 0.45;
-      ent.vy += (dy / dist) * 0.45;
-    }
-
-    const speed = Math.hypot(ent.vx, ent.vy);
-    if (ent !== draggedEntity) {
-      if (speed > MAX_SPEED) {
-        ent.vx = (ent.vx / speed) * MAX_SPEED;
-        ent.vy = (ent.vy / speed) * MAX_SPEED;
-      } else if (speed > BASE_SPEED) {
-        ent.vx *= 0.985;
-        ent.vy *= 0.985;
-      } else if (speed < BASE_SPEED && speed > 0.001) {
-        ent.vx = (ent.vx / speed) * BASE_SPEED;
-        ent.vy = (ent.vy / speed) * BASE_SPEED;
+      // Отрисовка спрайтов и синхронизация DOM-позиции подвижных часов
+      for (const ent of entities) {
+        if (ent.kind === "sprite") {
+          ctx.save();
+          ctx.translate(ent.x, ent.y);
+          ctx.rotate(ent.angle);
+          ctx.drawImage(ent.img, -ent.baseW * 0.5, -ent.baseH * 0.5, ent.baseW, ent.baseH);
+          ctx.restore();
+        } else if (ent.kind === "clock") {
+          clockLayer.style.transform = `translate(${ent.x - ent.baseW * 0.5}px, ${ent.y - ent.baseH * 0.5}px) rotate(${ent.angle}rad)`;
+        }
       }
     }
 
-    // Проверяем статус ускорения: как только скорость падает до обычной — выключаем комету
-    const currentSpeed = Math.hypot(ent.vx, ent.vy);
-    if (currentSpeed > BOOST_THRESHOLD && ent !== draggedEntity) {
-      activateCometBoost(ent);
-    } else if (currentSpeed <= BOOST_THRESHOLD) {
-      ent.boosted = false;
-      ent.cometColor = null;
+    function loop() {
+      stepPhysics();
+      renderScene();
+      requestAnimationFrame(loop);
     }
 
-    ent.angle += ent.angVel;
-    if (Math.abs(ent.angVel) > 0.006) {
-      ent.angVel *= 0.99;
+    // --- Автоскрытие кнопок интерфейса ---
+    let uiHideTimer = null;
+    function showUITemporarily() {
+      uiControls.style.opacity = "1";
+      uiControls.style.pointerEvents = "auto";
+      clearTimeout(uiHideTimer);
+      uiHideTimer = setTimeout(() => {
+        if (!document.getElementById("settings-panel").classList.contains("open")) {
+          uiControls.style.opacity = "0.18";
+        }
+      }, 3500);
     }
 
-    const cosA = Math.abs(Math.cos(ent.angle));
-    const sinA = Math.abs(Math.sin(ent.angle));
-    const rotW = ent.w * cosA + ent.h * sinA;
-    const rotH = ent.w * sinA + ent.h * cosA;
-    const padX = (rotW - ent.w) * 0.5;
-    const padY = (rotH - ent.h) * 0.5;
+    // --- Меню настроек ---
+    const settingsPanel = document.getElementById("settings-panel");
+    const flockStrip = document.getElementById("flock-strip");
 
-    const minX = m + padX;
-    const maxX = Math.max(minX, W - ent.w - m - padX);
-    const minY = m + padY;
-    const maxY = Math.max(minY, H - ent.h - m - padY);
+    function renderFlockStrip() {
+      flockStrip.innerHTML = "";
+      state.items.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "flock-item";
+        const img = document.createElement("img");
+        img.src = item.type === "preset" ? createPresetDataUrl(item.value) : item.value;
+        card.appendChild(img);
 
-    if (ent !== draggedEntity) {
-      ent.x += ent.vx;
-      ent.y += ent.vy;
+        if (state.items.length > 1) {
+          const rm = document.createElement("button");
+          rm.className = "flock-remove";
+          rm.textContent = "×";
+          rm.onclick = () => {
+            state.items.splice(idx, 1);
+            saveState();
+            rebuildEntities();
+          };
+          card.appendChild(rm);
+        }
+        flockStrip.appendChild(card);
+      });
+    }
 
-      if (ent.x <= minX) {
-        const hitSpd = Math.abs(ent.vx);
-        ent.x = minX;
-        ent.vx = hitSpd * RESTITUTION;
-        handleWallHit(ent, 'left', hitSpd);
-      } else if (ent.x >= maxX) {
-        const hitSpd = Math.abs(ent.vx);
-        ent.x = maxX;
-        ent.vx = -hitSpd * RESTITUTION;
-        handleWallHit(ent, 'right', hitSpd);
+    document.getElementById("btn-settings").onclick = () => {
+      settingsPanel.classList.add("open");
+      syncControlsFromState();
+    };
+
+    document.getElementById("btn-close-settings").onclick = () => {
+      settingsPanel.classList.remove("open");
+      showUITemporarily();
+    };
+
+    document.getElementById("btn-fullscreen").onclick = async () => {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+        } else {
+          await document.exitFullscreen();
+        }
+      } catch {}
+    };
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.onclick = () => {
+        if (state.items.length >= MAX_FLOCK) {
+          state.items.shift();
+        }
+        state.items.push({ type: "preset", value: btn.dataset.preset });
+        saveState();
+        rebuildEntities();
+      };
+    });
+
+    document.getElementById("file-input").addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      for (const file of files) {
+        const compressed = await compressUploadedFile(file);
+        if (state.items.length >= MAX_FLOCK) {
+          state.items.shift();
+        }
+        state.items.push({ type: "custom", value: compressed });
       }
+      e.target.value = "";
+      saveState();
+      rebuildEntities();
+    });
 
-      if (ent.y <= minY) {
-        const hitSpd = Math.abs(ent.vy);
-        ent.y = minY;
-        ent.vy = hitSpd * RESTITUTION;
-        handleWallHit(ent, 'top', hitSpd);
-      } else if (ent.y >= maxY) {
-        const hitSpd = Math.abs(ent.vy);
-        ent.y = maxY;
-        ent.vy = -hitSpd * RESTITUTION;
-        handleWallHit(ent, 'bottom', hitSpd);
-      }
-    } else {
-      ent.x = Math.max(minX, Math.min(maxX, ent.x));
-      ent.y = Math.max(minY, Math.min(maxY, ent.y));
+    function syncControlsFromState() {
+      document.getElementById("opt-clock-visible").checked = state.clockVisible;
+      document.getElementById("opt-clock-meta").checked = state.clockMeta;
+      document.getElementById("opt-size").value = state.size;
+      document.getElementById("val-size").textContent = state.size;
+      document.getElementById("opt-padding").value = state.edgePadding;
+      document.getElementById("val-padding").textContent = state.edgePadding;
+      document.getElementById("opt-vibe").value = state.vibeMs;
+      document.getElementById("val-vibe").textContent = state.vibeMs;
+      document.getElementById("opt-fx").checked = state.fxEnabled;
+      document.getElementById("opt-magnet").checked = state.magnetEnabled;
+
+      document.querySelectorAll("#clock-mode-seg .seg-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.mode === state.clockMode);
+      });
     }
 
-    // Шлейф накапливается ТОЛЬКО пока ent.boosted === true; при замедлении плавно тает и исчезает
-    if (state.fxEnabled && ent.boosted) {
-      ent.trail.push({ x: ent.x + ent.w / 2, y: ent.y + ent.h / 2, angle: ent.angle });
-      const maxTrailLen = Math.min(18, Math.max(8, Math.round(currentSpeed * 1.1)));
-      while (ent.trail.length > maxTrailLen) {
-        ent.trail.shift();
-      }
-    } else if (ent.trail.length > 0) {
-      ent.trail.shift();
+    document.getElementById("opt-clock-visible").onchange = (e) => {
+      state.clockVisible = e.target.checked;
+      saveState();
+      applyClockModeUI();
+    };
+
+    document.querySelectorAll("#clock-mode-seg .seg-btn").forEach((btn) => {
+      btn.onclick = () => {
+        state.clockMode = btn.dataset.mode;
+        saveState();
+        syncControlsFromState();
+        applyClockModeUI();
+      };
+    });
+
+    document.getElementById("opt-clock-meta").onchange = (e) => {
+      state.clockMeta = e.target.checked;
+      saveState();
+      updateClockText();
+    };
+
+    document.getElementById("opt-size").oninput = (e) => {
+      state.size = Number(e.target.value);
+      document.getElementById("val-size").textContent = state.size;
+      saveState();
+      updateSpriteSizes();
+    };
+
+    document.getElementById("opt-padding").oninput = (e) => {
+      state.edgePadding = Number(e.target.value);
+      document.getElementById("val-padding").textContent = state.edgePadding;
+      saveState();
+    };
+
+    document.getElementById("opt-vibe").oninput = (e) => {
+      state.vibeMs = Number(e.target.value);
+      document.getElementById("val-vibe").textContent = state.vibeMs;
+      saveState();
+      if (state.vibeMs > 0) triggerVibe([state.vibeMs]);
+    };
+
+    document.getElementById("opt-fx").onchange = (e) => {
+      state.fxEnabled = e.target.checked;
+      saveState();
+    };
+
+    document.getElementById("opt-magnet").onchange = (e) => {
+      state.magnetEnabled = e.target.checked;
+      saveState();
+    };
+
+    // Wake Lock (чтобы экран не гас сам)
+    async function requestWakeLock() {
+      try {
+        if ("wakeLock" in navigator) {
+          await navigator.wakeLock.request("screen");
+        }
+      } catch {}
     }
-  }
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") requestWakeLock();
+    });
 
-  resolveEntityCollisions();
-
-  for (let i = 0; i < entities.length; i++) {
-    const ent = entities[i];
-    drawCometTrail(ent);
-
-    ctx.save();
-    ctx.translate(ent.x + ent.w / 2, ent.y + ent.h / 2);
-    ctx.rotate(ent.angle);
-    drawEntitySprite(ent);
-    ctx.restore();
-  }
-
-  if (state.fxEnabled) {
-    drawWallFlashes();
-    drawSparks();
-  }
-
-  requestAnimationFrame(loop);
-}
-
-lockPortrait();
-loop();
-</script>
-<script>
-  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
-</script>
+    // Старт
+    updateClockText();
+    updateStaticClockShift();
+    syncControlsFromState();
+    rebuildEntities().then(() => {
+      requestWakeLock();
+      showUITemporarily();
+      requestAnimationFrame(loop);
+    });
+  </script>
 </body>
 </html>
