@@ -1,25 +1,23 @@
 package com.example.ramaod
 
-import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
-import android.view.WindowManager
-import android.webkit.WebView
-import android.webkit.WebViewClient
 
 class MainActivity : Activity() {
-    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
-        val webView = WebView(this)
-        webView.setBackgroundColor(0xFF000000.toInt())
-        webView.settings.javaScriptEnabled = true
-        webView.settings.domStorageEnabled = true
-        webView.webViewClient = WebViewClient()
-        setContentView(webView)
+        val host = "i0i6u2-bit.github.io"
+        val url = "https://$host/ram-aod/"
 
-        webView.loadUrl("file:///android_asset/index.html")
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            putExtra("android.support.customtabs.extra.SESSION", null as android.os.IBinder?)
+            putExtra("android.support.customtabs.extra.TOOLBAR_COLOR", 0xFF000000.toInt())
+            putExtra("android.support.customtabs.extra.ENABLE_URLBAR_HIDING", true)
+        }
+        startActivity(intent)
+        finish()
     }
 }
