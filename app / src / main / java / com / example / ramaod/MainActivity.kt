@@ -1,118 +1,74 @@
 package com.example.ramaod
 
 import android.app.Activity
-import android.content.Intent
-import android.graphics.BitmapFactory
-import android.graphics.Color
-import android.os.Build
+import android.content.Context
+import android.graphics.*
 import android.os.Bundle
+import android.view.MotionEvent
 import android.view.View
-import android.view.WindowInsets
-import android.view.WindowInsetsController
 import android.view.WindowManager
-import android.widget.ScrollView
-import android.widget.TextView
+import java.text.SimpleDateFormat
+import java.util.*
+import kotlin.math.*
 
 class MainActivity : Activity() {
-
-    private var canvasView: KineticCanvasView? = null
-    private val PICK_IMAGES_CODE = 2001
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        Thread.setDefaultUncaughtExceptionHandler { _, throwable ->
-            runOnUiThread {
-                showErrorScreen(throwable)
-            }
-        }
-
-        try {
-            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            val view = KineticCanvasView(this) {
-                openGalleryPicker()
-            }
-            canvasView = view
-            setContentView(view)
-            hideSystemBars()
-        } catch (t: Throwable) {
-            showErrorScreen(t)
-        }
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        setContentView(SimpleAodView(this))
     }
 
-    private fun showErrorScreen(t: Throwable) {
-        try {
-            val scroll = ScrollView(this).apply { setBackgroundColor(Color.BLACK) }
-            val tv = TextView(this).apply {
-                setTextColor(Color.RED)
-                textSize = 13f
-                setPadding(36, 72, 36, 72)
-                text = "ОШИБКА ЗАПУСКА:\n\n" + t.stackTraceToString()
-            }
-            scroll.addView(tv)
-            setContentView(scroll)
-        } catch (_: Throwable) {
+    class SimpleAodView(ctx: Context) : View(ctx) {
+        private var x = 300f
+        private var y = 400f
+        private var vx = 5f
+        private var vy = 4f
+        private var angle = 0f
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textAlign = Paint.Align.CENTER
         }
-    }
 
-    private fun openGalleryPicker() {
-        try {
-            val intent = Intent(Intent.ACTION_PICK).apply {
-                type = "image/*"
-                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        init { setBackgroundColor(Color.BLACK) }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val w = width.toFloat()
+            val h = height.toFloat()
+            if (w > 0f && h > 0f) {
+                x += vx; y += vy; angle += 1.5f
+                val r = 70f
+                if (x - r < 0f) { x = r; vx = abs(vx) }
+                if (x + r > w) { x = w - r; vx = -abs(vx) }
+                if (y - r < 0f) { y = r; vy = abs(vy) }
+                if (y + r > h) { y = h - r; vy = -abs(vy) }
+
+                textPaint.textSize = 110f
+                textPaint.alpha = 160
+                val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+                canvas.drawText(time, w / 2f, h / 2f, textPaint)
+
+                canvas.save()
+                canvas.translate(x, y)
+                canvas.rotate(angle)
+                paint.color = Color.WHITE
+                canvas.drawCircle(0f, 0f, 55f, paint)
+                paint.color = Color.DKGRAY
+                canvas.drawCircle(0f, 5f, 32f, paint)
+                paint.color = Color.WHITE
+                canvas.drawCircle(-12f, 0f, 6f, paint)
+                canvas.drawCircle(12f, 0f, 6f, paint)
+                canvas.restore()
             }
-            startActivityForResult(intent, PICK_IMAGES_CODE)
-        } catch (_: Exception) {
+            postInvalidateOnAnimation()
         }
-    }
 
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == PICK_IMAGES_CODE && resultCode == RESULT_OK && data != null) {
-            val uris = mutableListOf<android.net.Uri>()
-            data.clipData?.let { clip ->
-                for (i in 0 until clip.itemCount) uris.add(clip.getItemAt(i).uri)
-            } ?: data.data?.let { uri ->
-                uris.add(uri)
+        override fun onTouchEvent(event: MotionEvent): Boolean {
+            if (event.action == MotionEvent.ACTION_MOVE || event.action == MotionEvent.ACTION_DOWN) {
+                x = event.x; y = event.y
             }
-            for (uri in uris) {
-                try {
-                    contentResolver.openInputStream(uri)?.use { stream ->
-                        BitmapFactory.decodeStream(stream)?.let { bmp ->
-                            canvasView?.addCustomBitmap(bmp)
-                        }
-                    }
-                } catch (_: Exception) {
-                }
-            }
-        }
-    }
-
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) hideSystemBars()
-    }
-
-    @Suppress("DEPRECATION")
-    private fun hideSystemBars() {
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                window.setDecorFitsSystemWindows(false)
-                window.insetsController?.let {
-                    it.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
-                    it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                }
-            } else {
-                window.decorView.systemUiVisibility = (
-                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                        or View.SYSTEM_UI_FLAG_FULLSCREEN
-                        or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                        or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                        or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                        or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                )
-            }
-        } catch (_: Throwable) {
+            return true
         }
     }
 }
