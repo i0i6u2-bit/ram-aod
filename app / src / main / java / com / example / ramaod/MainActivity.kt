@@ -1,32 +1,64 @@
 package com.example.ramaod
 
-import android.app.Activity
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.view.View
-import android.view.WindowInsets
-import android.view.WindowInsetsController
 import android.view.WindowManager
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebView
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 
-class MainActivity : Activity() {
+class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
-    private val FILE_CHOOSER_REQ = 1001
+    private var filePathCallback: ValueCallback<Array<Uri>>? = null
+
+    private val fileChooserLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val uris = WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
+        if (uris != null) {
+            filePathCallback?.onReceiveValue(uris)
+        } else {
+            val clipData = result.data?.clipData
+            if (clipData != null && clipData.itemCount > 0) {
+                val list = Array(clipData.itemCount) { i -> clipData.getItemAt(i).uri }
+                filePathCallback?.onReceiveValue(list)
+            } else {
+                filePathCallback?.onReceiveValue(null)
+            }
+        }
+        filePathCallback = null
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         hideSystemBars()
 
         webView = WebView(this)
         setContentView(webView)
-        WebViewHelper.setup(webView, this) { intent ->
-            @Suppress("DEPRECATION")
-            startActivityForResult(intent, FILE_CHOOSER_REQ)
+
+        WebViewHelper.setupWebView(this, webView) { callback, params ->
+            filePathCallback?.onReceiveValue(null)
+            filePathCallback = callback
+            try {
+                val intent = params.createIntent().apply {
+                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                }
+                fileChooserLauncher.launch(intent)
+            } catch (e: Exception) {
+                filePathCallback = null
+            }
         }
+
+        webView.loadUrl("file:///android_asset/index.html")
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -34,42 +66,16 @@ class MainActivity : Activity() {
         if (hasFocus) hideSystemBars()
     }
 
-    @Deprecated("Deprecated in Java")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == FILE_CHOOSER_REQ) {
-            val callback = WebViewHelper.fileChooserCallback ?: return
-            var results: Array<Uri>? = null
-            if (resultCode == RESULT_OK && data != null) {
-                if (data.clipData != null) {
-                    val count = data.clipData!!.itemCount
-                    results = Array(count) { i -> data.clipData!!.getItemAt(i).uri }
-                } else if (data.data != null) {
-                    results = arrayOf(data.data!!)
-                }
-            }
-            callback.onReceiveValue(results)
-            WebViewHelper.fileChooserCallback = null
-        }
+    private fun hideSystemBars() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        controller.hide(WindowInsetsCompat.Type.systemBars())
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     }
 
-    private fun hideSystemBars() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            window.setDecorFitsSystemWindows(false)
-            window.insetsController?.let {
-                it.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
-                it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            }
-        } else {
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility = (
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                or View.SYSTEM_UI_FLAG_FULLSCREEN
-                or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-            )
-        }
+    override fun onDestroy() {
+        webView.destroy()
+        super.onDestroy()
     }
 }
